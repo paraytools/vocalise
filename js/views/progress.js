@@ -93,7 +93,7 @@ export function bindSettings(onChange) {
   $('#sNames').onchange = (e) => { set('names', e.target.value); onChange(); };
   $('#sVoice').onchange = (e) => {
     const v = VOICES[e.target.value];
-    Object.assign(st(), { voice: e.target.value, lo: v.lo, hi: v.hi, measured: true });
+    Object.assign(st(), { voice: e.target.value, lo: v.lo, hi: v.hi, measured: true, oct: 0 });
     save();
     onChange();
     toast(`Zone de travail : ${noteName(v.lo)} – ${noteName(v.hi)}`);

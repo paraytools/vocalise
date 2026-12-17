@@ -59,3 +59,16 @@ test('glissé (sirène) : la note attendue suit la pente', () => {
   const r = grade(segs, trace, 50, at);
   assert.equal(r.ok, 2);
 });
+
+test('voix grave qui chante toute la mélodie une octave plus bas : notes justes, octave −1', () => {
+  const segs = melody([66, 68, 70, 66, 70, 71, 73, 73, 75, 73, 71, 70, 66, 61, 66], 0.3);
+  const r = grade(segs, sing(segs, { offset: -12 }), 35, exp, 0.15);
+  assert.equal(r.ok, segs.length);
+  assert.equal(r.oct, -1);
+});
+
+test('une octave plus bas ET un demi-ton faux : toujours faux', () => {
+  const segs = melody([66, 68, 70, 66, 70, 71, 73, 73, 75, 73, 71, 70, 66, 61, 66], 0.3);
+  const r = grade(segs, sing(segs, { offset: -11 }), 35, exp, 0.15);
+  assert.ok(r.ok <= 2, `${r.ok} notes comptées justes`);
+});

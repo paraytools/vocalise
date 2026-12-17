@@ -32,7 +32,7 @@ npm test
 
 - la détection de la hauteur sur des voix synthétiques : notes tenues, chant rapide, spectre de téléphone,
   piano qui fuit dans le micro, vrais sauts d'octave, **aucune fausse erreur d'octave** ;
-- la notation : chant juste avec latence, chant faux d'un demi-ton, silence, glissando ;
+- la notation : chant juste avec latence, chant faux d'un demi-ton, silence, glissando, **voix grave qui chante une octave plus bas** (comptée juste) ;
 - la cohérence des fichiers : chaque import existe, et `sw.js` met bien en cache tous les fichiers de l'app.
 
 ## Mise en ligne

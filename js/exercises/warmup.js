@@ -1,6 +1,7 @@
 /* Échauffements : le piano joue le motif, décompte, puis c'est à toi ; chaque répétition monte d'un demi-ton. */
 import { $, esc, clamp, now, plural } from '../util.js';
-import { st, record, getLag, learnLag } from '../store.js';
+import { st, record, getLag, learnLag, getOct, learnOct } from '../store.js';
+import { OctaveTracker } from '../audio/octave.js';
 import { LEVELS } from '../data/music.js';
 import { WARMUPS } from '../data/exercises.js';
 import { noteName } from '../notes.js';
@@ -10,7 +11,7 @@ import { gate } from '../audio/mic.js';
 import { ensureInput } from '../audio/input.js';
 import { grade, lagIsReliable } from '../audio/grade.js';
 import { Roll } from '../ui/roll.js';
-import { resultHTML } from '../ui/result.js';
+import { resultHTML, octaveHintHTML } from '../ui/result.js';
 import { stage, endRunner, setRunner, closeStage, endButtons } from '../stage.js';
 
 export function runWarm(id) {
@@ -54,6 +55,8 @@ export function runWarm(id) {
   let pausedAt = 0;
   let lag = getLag();
   const res = [];
+  const octs = []; // octave de la voix à chaque répétition
+  const oct = new OctaveTracker(getOct()); // une voix grave chante souvent une octave plus bas : on aligne sa courbe
   const expAt = (s, t) => (s.m2 == null ? s.m : s.m + (s.m2 - s.m) * clamp((t - s.t0) / (s.t1 - s.t0), 0, 1));
   const segAt = (t) => segs.find((s) => t >= s.t0 && t < s.t1);
   roll.devAt = (p) => {
@@ -114,7 +117,8 @@ export function runWarm(id) {
 
   function frame(t, p) {
     if (paused) { roll.draw(pausedAt); return; }
-    roll.trace.push({ t, m: p });
+    if (ph === 'sing') { const s = segAt(t - lag); oct.push(p, s ? expAt(s, t - lag) : null); }
+    roll.trace.push({ t, m: ph === 'sing' || ph === 'eval' ? oct.shift(p) : p });
     if (roll.trace.length > 2400) roll.trace.splice(0, 600);
     if (ph === 'listen' && t >= lEnd) { ph = 'count'; $('#wS').textContent = 'Prépare-toi… 2, 1'; }
     if (ph === 'count' && t >= sStart - 0.05) { ph = 'sing'; $('#wS').textContent = 'À toi !'; }
@@ -126,7 +130,7 @@ export function runWarm(id) {
     ph = 'eval';
     const r = grade(segs, roll.trace, tol, expAt, getLag());
     lag = r.lag;
-    if (lagIsReliable(r)) learnLag(r.lag);
+    if (lagIsReliable(r)) { learnLag(r.lag); octs.push(oct.k + r.oct); learnOct(oct.k + r.oct); }
     res.push({ ton: tonics[k], v: Math.round((r.ok / segs.length) * 100) });
     $('#wS').textContent = `${r.ok} ${plural(r.ok, 'note juste', 'notes justes')} sur ${segs.length}`;
     $('#wS').dataset.s = r.ok / segs.length >= 0.6 ? 'ok' : 'bad';
@@ -138,7 +142,8 @@ export function runWarm(id) {
     roll.kill();
     const avg = res.length ? Math.round(res.reduce((a, r) => a + r.v, 0) / res.length) : 0;
     record('warm', w.n, res.length ? avg : null);
-    B.innerHTML = resultHTML({
+    const k = octs.length && octs.filter((x) => x === octs[octs.length - 1]).length > octs.length / 2 ? octs[octs.length - 1] : 0;
+    B.innerHTML = octaveHintHTML(k) + resultHTML({
       score: avg,
       title: 'Échauffement terminé',
       lines: [avg >= 70 ? 'Voix bien réveillée !' : 'Pas de souci : l’échauffement sert d’abord à préparer la voix, la justesse viendra.'],

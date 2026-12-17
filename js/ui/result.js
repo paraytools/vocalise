@@ -1,5 +1,7 @@
 /* Écran de résultat commun : anneau de score, titre, conseils, barres par élément. */
 import { esc, signC } from '../util.js';
+import { st } from '../store.js';
+import { octaveWords } from '../audio/octave.js';
 
 /** o : {score, title, lines: string[], bars?: {l, v}[]} — textes bruts, échappés ici. */
 export function resultHTML(o) {
@@ -12,6 +14,26 @@ export function resultHTML(o) {
     ${o.lines.filter(Boolean).map((l) => `<p>${esc(l)}</p>`).join('')}
     ${bars}
   </div>`;
+}
+
+/** Quand la personne chante à une autre octave que les notes proposées : c'est compté juste,
+    on le dit, et on propose de mesurer la voix pour que l'app joue les notes à sa hauteur. */
+export function octaveHintHTML(k) {
+  if (!k) return '';
+  const why = k < 0 ? ' C’est normal pour une voix grave, et c’est compté juste.' : ' C’est compté juste.';
+  const fix = st().measured
+    ? 'Si ces notes ne sont pas confortables, refais la mesure de ta voix.'
+    : 'Mesure ta voix (1 min) pour que l’app te propose des notes à ta hauteur.';
+  return `<div class="card oct-hint"><p><b>Tu chantes ${octaveWords(k)} que les notes proposées.</b>${why} ${fix}</p>
+    <button class="btn pri" data-go="tess">${st().measured ? 'Refaire la mesure' : 'Mesurer ma voix'}</button></div>`;
+}
+
+/** Octave dominante sur un exercice : {k: nombre de mesures}. Renvoie k si plus de la moitié des mesures y sont. */
+export function dominantOctave(counts) {
+  const tot = Object.values(counts).reduce((a, b) => a + b, 0);
+  if (tot < 20) return 0;
+  for (const [k, c] of Object.entries(counts)) if (+k !== 0 && c / tot > 0.5) return +k;
+  return 0;
 }
 
 /** Conseil selon la tendance moyenne (en cents) : trop bas, trop haut ou bien centré. */

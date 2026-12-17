@@ -43,7 +43,8 @@ $('#wAll').onclick = () => startFlow('Routine d’échauffement', ROUTINE.map((i
 /* Boutons « data-go » partout dans l'app (raccourcis, liens). */
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-go],[data-m],[data-w],[data-s]');
-  if (!b || b.closest('#stage')) return;
+  if (!b) return;
+  if (b.closest('#stage') && b.dataset.go !== 'tess') return; // dans un exercice : seul « Mesurer ma voix » mène ailleurs
   if (b.dataset.m) return runPitch(b.dataset.m);
   if (b.dataset.w) return runWarm(b.dataset.w);
   if (b.dataset.s) return runSong(b.dataset.s);

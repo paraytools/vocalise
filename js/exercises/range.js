@@ -155,7 +155,7 @@ export function runRange() {
     </div>`;
     $('#tAgain').onclick = runRange;
     $('#tSave').onclick = () => {
-      Object.assign(st(), { lo, hi, voice: best, measured: true });
+      Object.assign(st(), { lo, hi, voice: best, measured: true, oct: 0 });
       record('tess', 'Tessiture', null, { lo: low, hi: high });
       save();
       closeStage();

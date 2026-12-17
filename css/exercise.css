@@ -69,3 +69,6 @@ body.simmed .st-in,body.simmed #app{padding-bottom:200px}
 .mic-t{flex:1}.micbar.warn .mic-t{color:var(--acc)}.micbar.warn .mic-dot{background:var(--acc)}
 .mic-lv{width:80px;height:8px;border-radius:99px;background:var(--lil);overflow:hidden;flex:none}
 .mic-lv u{display:block;height:100%;width:0;background:var(--ok);transition:width .08s linear}
+/* Message « tu chantes une octave plus bas » au-dessus du résultat */
+.oct-hint{display:grid;gap:10px;margin-bottom:12px;border-color:var(--ok)}
+.oct-hint p{margin:0}

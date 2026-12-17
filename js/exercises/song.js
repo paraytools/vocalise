@@ -1,6 +1,7 @@
 /* Chansons façon karaoké : écoute, puis chant noté note par note, transposé pour ta voix. */
 import { $, $$, esc, clamp, now, plural } from '../util.js';
-import { st, save, record, getLag, learnLag } from '../store.js';
+import { st, save, record, getLag, learnLag, getOct, learnOct } from '../store.js';
+import { OctaveTracker } from '../audio/octave.js';
 import { LEVELS } from '../data/music.js';
 import { SONGS } from '../data/songs.js';
 import { keyName } from '../notes.js';
@@ -10,7 +11,7 @@ import { gate, micLevel, setFloor } from '../audio/mic.js';
 import { ensureInput } from '../audio/input.js';
 import { grade, lagIsReliable } from '../audio/grade.js';
 import { Roll } from '../ui/roll.js';
-import { resultHTML } from '../ui/result.js';
+import { resultHTML, octaveHintHTML } from '../ui/result.js';
 import { stage, endRunner, setRunner, nextStepButton } from '../stage.js';
 
 const GUIDE_VOL = 0.14; // mélodie d'accompagnement pendant le chant, plus douce que l'écoute
@@ -37,6 +38,7 @@ export function runSong(id) {
   let dead = false;
   let lag = getLag();
   let guided = false;
+  let oct = new OctaveTracker(getOct()); // une voix grave chante souvent une octave plus bas : on aligne sa courbe
   let calib = null; // mesure du guide entendu par le micro pendant le décompte : {from, to, q, t0, v: []}
 
   let idx = 0;
@@ -174,7 +176,12 @@ export function runSong(id) {
         if (i >= 0) { spans[i].classList.add('on'); const ly = $('#sLy'); ly.scrollTop = spans[i].offsetTop - ly.offsetTop - 34; }
         cur = i;
       }
-      if (mode === 'sing') { roll.trace.push({ t, m: p }); if (t >= tEnd + 0.7) evaluate(); }
+      if (mode === 'sing') {
+        const sg = segs.find((x) => t - lag >= x.t0 && t - lag < x.t1);
+        oct.push(p, sg ? sg.m : null);
+        roll.trace.push({ t, m: oct.shift(p) });
+        if (t >= tEnd + 0.7) evaluate();
+      }
       else if (mode === 'listen' && t >= tEnd + 0.3) stopSong();
     }
     roll.draw(t);
@@ -187,7 +194,9 @@ export function runSong(id) {
     cur = -1;
     const r = grade(segs, roll.trace, tol, (x) => x.m, getLag());
     lag = r.lag;
-    if (lagIsReliable(r)) learnLag(r.lag);
+    const voiceOct = oct.k + r.oct;
+    if (lagIsReliable(r)) { learnLag(r.lag); learnOct(voiceOct); }
+    oct = new OctaveTracker(getOct());
     const perLine = {};
     for (const x of segs) {
       spans[x.i].className = x.st;
@@ -201,7 +210,7 @@ export function runSong(id) {
     record('song', s.n, sc);
     const rework = worst != null && wv < 0.7 ? `À retravailler : « ${s.L[worst].map((x) => x[2]).join(' ').replace(/~ /g, '')} »` : '';
     const speaker = guided && !st().phones && !r.n ? 'Je n’ai pas entendu ta voix au-dessus du piano : chante plus fort, rapproche-toi du téléphone, ou mets des écouteurs.' : '';
-    $('#sRes').innerHTML = resultHTML({
+    $('#sRes').innerHTML = (lagIsReliable(r) ? octaveHintHTML(voiceOct) : '') + resultHTML({
       score: sc,
       title: `${r.ok} ${plural(r.ok, 'note juste', 'notes justes')} sur ${segs.length}`,
       lines: [sc >= 80 ? 'Superbe interprétation !' : sc >= 50 ? 'Joli ! Les syllabes en orange ou en rouge sont à revoir.' : 'Écoute la chanson une ou deux fois de plus, puis rechante-la au tempo lent.', rework, speaker],

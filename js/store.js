@@ -9,6 +9,7 @@ export const DEFAULTS = {
   names: 'fr', voice: 'mezzo', lo: 59, hi: 76, measured: false,
   phones: false, guide: true, release: false, sens: 'normale', a4: 440, level: 'debutante',
   lag: 0.15, // retard micro + réaction, appris au fil des exercices (s)
+  oct: 0, // octave où la personne chante par rapport aux notes proposées (−1 : une octave plus bas), apprise
 };
 
 const fresh = () => ({ settings: { ...DEFAULTS }, hist: [], days: {} });
@@ -66,6 +67,8 @@ export function resetAll() {
 
 /** Retard mesuré entre la note attendue et la note détectée. */
 export const getLag = () => clamp(Number.isFinite(+st().lag) ? +st().lag : 0.15, 0, 0.6);
+export const getOct = () => (Number.isInteger(st().oct) ? st().oct : 0);
+export function learnOct(k) { if (st().oct !== k) { st().oct = k; save(); } }
 export function learnLag(lag) {
   st().lag = Math.round((getLag() * 0.6 + lag * 0.4) * 1000) / 1000;
   save();

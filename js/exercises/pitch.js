@@ -8,8 +8,9 @@ import { noteName } from '../notes.js';
 import { tone, playNotes } from '../audio/synth.js';
 import { ac, at } from '../audio/engine.js';
 import { ensureInput } from '../audio/input.js';
+import { foldTo, octaveOf, octaveWords } from '../audio/octave.js';
 import { Roll } from '../ui/roll.js';
-import { resultHTML, biasText } from '../ui/result.js';
+import { resultHTML, biasText, octaveHintHTML, dominantOctave } from '../ui/result.js';
 import { stage, endRunner, setRunner, closeStage, endButtons, runtime } from '../stage.js';
 
 /* ---------- tirage des notes, dans la zone de travail ---------- */
@@ -95,6 +96,8 @@ export function runPitch(mode) {
   let lastT = now();
   let dead = false;
   let txtT = 0;
+  let curOct = 0; // octave de la voix par rapport à la note attendue, en ce moment
+  const octCount = {}; // sur tout l'exercice
   setRunner({ frame, stop() { dead = true; roll.kill(); } });
 
   $('#xRe').onclick = () => { if (tr && tr.phase !== 'done') listen(); };
@@ -160,9 +163,17 @@ export function runPitch(mode) {
       if (mode === 'oreille') $('#xVeil').hidden = false;
     }
     if (tr && tr.phase === 'sing') {
-      roll.trace.push({ t, m: p });
+      // Une voix grave chante souvent la note une octave plus bas : même note, comptée juste.
+      const ref = mode === 'echo' ? tr.seq[Math.min(tr.k, tr.seq.length - 1)] : tr.target;
+      let pf = p;
+      if (p != null) {
+        curOct = octaveOf(p, ref);
+        octCount[curOct] = (octCount[curOct] || 0) + 1;
+        pf = foldTo(p, ref);
+      }
+      roll.trace.push({ t, m: pf });
       if (roll.trace.length > 2400) roll.trace.splice(0, 600);
-      sing(t, p, dt);
+      sing(t, pf, dt);
     }
     roll.draw(t);
   }
@@ -218,8 +229,8 @@ export function runPitch(mode) {
     txtT = t;
     const tx = $('#mT');
     tx.dataset.s = a <= tol ? 'ok' : '';
-    tx.textContent = a <= tol ? `Juste ! (${signC(dev)})`
-      : Math.abs(a - 1200) < 70 ? `Bonne note, mais une octave ${dev < 0 ? 'plus bas' : 'plus haut'}`
+    const o = curOct ? ` · ${octaveWords(curOct)}` : '';
+    tx.textContent = a <= tol ? `Juste ! (${signC(dev)})${o}`
       : a >= 100 ? `${dev < 0 ? 'Trop bas' : 'Trop haut'} de ${fr1(a / 100)} demi-ton${a >= 150 ? 's' : ''} · ${dev < 0 ? 'monte ↑' : 'descends ↓'}`
       : `${dev < 0 ? 'Un peu bas · monte ↑' : 'Un peu haut · descends ↓'} (${signC(dev)})`;
   }
@@ -285,7 +296,8 @@ export function runPitch(mode) {
     const ms = res.map((r) => r.mean).filter((x) => x != null && Math.abs(x) < 150);
     const bias = ms.length ? ms.reduce((a, b) => a + b, 0) / ms.length : null;
     record('pitch', M.n, avg, { mode, bias: bias == null ? null : Math.round(bias) });
-    B.innerHTML = resultHTML({
+    const k = dominantOctave(octCount);
+    B.innerHTML = octaveHintHTML(k) + resultHTML({
       score: avg,
       title: `${okN} sur ${n} ${plural(okN, 'réussie')}`,
       lines: [biasText(bias), avg >= 85 && st().level !== 'avancee' ? 'Excellent ! Tu peux passer au niveau supérieur.' : ''],
