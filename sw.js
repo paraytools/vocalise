@@ -6,7 +6,7 @@ const CACHE = 'vocalise';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'css/base.css', 'css/views.css', 'css/exercise.css', 'css/overlays.css',
-  'js/main.js', 'js/version.js', 'js/util.js', 'js/store.js', 'js/notes.js', 'js/stage.js', 'js/update.js',
+  'js/main.js', 'js/version.js', 'js/install.js', 'js/util.js', 'js/store.js', 'js/notes.js', 'js/stage.js', 'js/update.js',
   'js/audio/engine.js', 'js/audio/mic.js', 'js/audio/input.js', 'js/audio/pitch.js', 'js/audio/grade.js', 'js/audio/synth.js',
   'js/data/music.js', 'js/data/exercises.js', 'js/data/songs.js', 'js/data/tips.js',
   'js/exercises/pitch.js', 'js/exercises/warmup.js', 'js/exercises/song.js', 'js/exercises/range.js',

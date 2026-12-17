@@ -367,8 +367,10 @@ function runMirror() {
   let last = null;
   let lastShow = 0;
   let dead = false;
+  let ready = false;
   setRunner({
     frame(t, p) {
+      if (!ready) return;
       roll.trace.push({ t, m: p });
       if (roll.trace.length > 1800) roll.trace.splice(0, 600);
       if (p != null) { last = p; roll.follow(p); }
@@ -384,5 +386,5 @@ function runMirror() {
     stop() { dead = true; roll.kill(); },
   });
   $('#mPlay').onclick = () => { if (last != null) playNotes([{ m: Math.round(last), d: 1.2 }]); };
-  ensureInput().then((ok) => { if (!ok && !dead) closeStage(); });
+  ensureInput().then((ok) => { if (dead) return; if (!ok) return closeStage(); ready = true; });
 }

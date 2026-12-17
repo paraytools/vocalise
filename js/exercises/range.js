@@ -65,6 +65,7 @@ export function runRange() {
   let run = null; // note en cours de tenue {n, t0, last}
   let lastShow = 0;
   let dead = false;
+  let ready = false; // on n'écoute qu'une fois le micro prêt
 
   function show() {
     const S = STEPS[step];
@@ -91,6 +92,7 @@ export function runRange() {
 
   setRunner({
     frame(t, p) {
+      if (!ready) return;
       roll.trace.push({ t, m: p });
       if (roll.trace.length > 1800) roll.trace.splice(0, 600);
       roll.follow(p);
@@ -124,7 +126,11 @@ export function runRange() {
   };
 
   show();
-  ensureInput().then((ok) => { if (!ok && !dead) closeStage(); });
+  ensureInput().then((ok) => {
+    if (dead) return;
+    if (!ok) return closeStage();
+    win = []; run = null; ready = true;
+  });
 
   function result() {
     roll.kill();

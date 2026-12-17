@@ -1,7 +1,7 @@
 /* Point d'entrée : navigation, liaisons des boutons, boucle d'animation. */
 import { $, $$, now } from './util.js';
 import { ac, audio } from './audio/engine.js';
-import { readPitch } from './audio/mic.js';
+import { readPitch, micOpen, micLevel, sim } from './audio/mic.js';
 import { bindSim } from './audio/input.js';
 import { runtime, registerRunners, onStageClose, startFlow, bindStage } from './stage.js';
 import { runPitch } from './exercises/pitch.js';
@@ -13,6 +13,7 @@ import { renderPractice, bindPractice, renderWarm, renderSongs } from './views/l
 import { renderProgress, bindSettings } from './views/progress.js';
 import { ROUTINE } from './data/exercises.js';
 import { initUpdates, showUpdate } from './update.js';
+import { initInstall } from './install.js';
 
 function renderAll() {
   renderHome();
@@ -61,11 +62,31 @@ document.addEventListener('click', () => {
   try { const c = audio.ctx; if (c && c.state !== 'running') c.resume().catch(() => {}); } catch (e) { /* ignoré */ }
 }, { capture: true });
 
+/* Bandeau « J'écoute » : montre que le micro marche (niveau d'entrée) et prévient s'il n'envoie rien. */
+let barT = 0;
+let deadSince = 0;
+let barLv = 0;
+function micBar(t) {
+  if (t - barT < 0.08) return;
+  barT = t;
+  const on = !$('#stage').hidden && $('#micWait').hidden && (micOpen() || sim.on);
+  $('#micBar').hidden = !on;
+  if (!on) { deadSince = 0; return; }
+  const lv = sim.on ? (sim.active ? 0.05 : 0) : micLevel();
+  barLv = Math.max(Math.min(100, Math.sqrt(lv) * 220), barLv * 0.8);
+  $('#micLv').style.width = barLv + '%';
+  if (lv > 1e-5 || sim.on) deadSince = 0; else if (!deadSince) deadSince = t;
+  const dead = deadSince && t - deadSince > 3;
+  $('#micBar').classList.toggle('warn', !!dead);
+  $('#micT').textContent = dead ? 'Le micro n’envoie aucun son : vérifie qu’il n’est pas coupé ou pris par une autre app.' : 'J’écoute';
+}
+
 /* Boucle principale : une mesure de la voix et un dessin par image. */
 let reported = false;
 function loop() {
   const t = now();
   const p = readPitch(t);
+  micBar(t);
   if (runtime.R && runtime.R.frame) {
     try { runtime.R.frame(t, p); } catch (err) { if (!reported) { reported = true; console.error(err); } }
   }
@@ -75,3 +96,4 @@ function loop() {
 renderAll();
 requestAnimationFrame(loop);
 initUpdates();
+initInstall();

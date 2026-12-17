@@ -3,7 +3,7 @@ import { $ } from './util.js';
 import { now } from './util.js';
 import { addMinutes } from './store.js';
 import { stopAll } from './audio/synth.js';
-import { stopMic, sim } from './audio/mic.js';
+import { stopMic, sim, micPending } from './audio/mic.js';
 import { toast } from './ui/dom.js';
 
 /** Exercice en cours : { frame(t, pitch), stop() }. La boucle principale appelle frame à chaque image. */
@@ -47,6 +47,7 @@ export function logTime() {
 }
 
 export function closeStage() {
+  $('#micWait').hidden = true;
   endRunner();
   stopMic();
   logTime();
@@ -109,6 +110,8 @@ export function bindStage() {
   // Quitter l'app (écran éteint, autre app) arrête l'exercice et ferme le micro.
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) return;
+    // Pendant la demande d'autorisation, Android peut afficher sa propre fenêtre et masquer la page : on ne ferme pas.
+    if (micPending()) return;
     if (!$('#stage').hidden) closeStage();
   });
 }

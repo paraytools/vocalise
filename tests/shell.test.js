@@ -63,3 +63,9 @@ test('le repère de version de index.html suit js/version.js (mise à jour des a
   assert.ok(html && js);
   assert.equal(html[1], js[1]);
 });
+
+test('index.html reste du HTML seul (pas de script ni de style en ligne)', () => {
+  const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
+  assert.ok(!/<script(?![^>]*\bsrc=)[^>]*>/.test(html), 'script en ligne dans index.html : le code va dans js/');
+  assert.ok(!/<style[\s>]/.test(html), 'style en ligne dans index.html : le CSS va dans css/');
+});

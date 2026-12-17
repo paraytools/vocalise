@@ -16,7 +16,26 @@ let lastRead = 0;
 let lastPitch = null;
 let lastRms = 0;
 let floor = 0;
+let pending = false;
 const tracker = new PitchTracker();
+
+/** Vrai pendant l'ouverture du micro (fenêtre d'autorisation affichée, démarrage du flux). */
+export const micPending = () => pending;
+
+/** Attend que le micro envoie vraiment du son : sur Android, les premières centaines de millisecondes
+    après l'autorisation sont souvent muettes. Faux si rien n'arrive (par ex. son de l'app pas encore débloqué). */
+export async function waitSignal(ms = 1500) {
+  const t0 = performance.now();
+  const b = new Float32Array(2048);
+  while (analyser && performance.now() - t0 < ms) {
+    analyser.getFloatTimeDomainData(b);
+    let e = 0;
+    for (let i = 0; i < b.length; i += 4) e += Math.abs(b[i]);
+    if (e > 1e-4) return true;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  return false;
+}
 
 /** Voix simulée (mode démo, adresse terminée par #demo). */
 export const sim = { on: false, active: false, m: 66 };
@@ -33,6 +52,7 @@ onRebind(() => { if (stream) connect(stream); });
 
 export async function startMic(reopen = false) {
   if (analyser) return true;
+  pending = true;
   try {
     ac();
     const s = await navigator.mediaDevices.getUserMedia({
@@ -45,9 +65,12 @@ export async function startMic(reopen = false) {
     wanted = true;
     if (!reopen) await rebind();
     if (!analyser) connect(s);
+    if (!reopen) await waitSignal();
     return true;
   } catch (e) {
     return false;
+  } finally {
+    pending = false;
   }
 }
 

@@ -75,3 +75,8 @@
 .desc.small,.small{font-size:13px}
 .center{text-align:center}
 .help p{margin:8px 0}
+/* Accueil : proposition d'installation */
+.hcard.inst{margin-bottom:12px;display:grid;gap:8px}
+.hcard.inst b{font:700 17px Sora,sans-serif}.hcard.inst p{margin:0;color:var(--mut);font-size:15px}
+.inst-b{display:flex;gap:8px;flex-wrap:wrap}
+.help [data-install]{margin:6px 0 4px}
