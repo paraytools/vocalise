@@ -304,7 +304,7 @@ body.simmed .st-in,body.simmed #app{padding-bottom:200px}
 <script>
 {
 /* Version de l'app : à augmenter à chaque mise en ligne (ex. 1.0.1) pour que les téléphones proposent la mise à jour. */
-const APP_VERSION='1.0.0';
+const APP_VERSION='1.1.0';
 /* ---------- utilitaires ---------- */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -395,7 +395,7 @@ const TIPS=['Tiens-toi droite, pieds ancrés, épaules relâchées : un corps al
 
 /* ---------- stockage ---------- */
 const KEY='vocalise.v1';
-const DEF={settings:{timbre:'piano',release:false,outId:'',inId:'',vol:'normal',names:'fr',voice:'mezzo',lo:59,hi:76,measured:false,phones:false,sens:'normale',a4:440,level:'debutante'},hist:[],days:{}};
+const DEF={settings:{timbre:'piano',release:false,outId:'',inId:'',vol:'normal',names:'fr',voice:'mezzo',lo:59,hi:76,measured:false,phones:false,guide:true,lag:.15,sens:'normale',a4:440,level:'debutante'},hist:[],days:{}};
 function load(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}const d=JSON.parse(JSON.stringify(DEF));if(!s||typeof s!=='object')return d;return{settings:{...d.settings,...(s.settings||{})},hist:Array.isArray(s.hist)?s.hist:[],days:s.days&&typeof s.days==='object'?s.days:{}}}
 let S=load();
 /* Sur ordinateur, certains pilotes coupent les haut-parleurs tant que le micro est ouvert : on ferme le micro pendant les notes jouées. */
@@ -480,22 +480,45 @@ function detect(){
  if(sim.on)return sim.active?sim.m+(Math.random()-.5)*.08:null;
  if(!an)return null;
  an.getFloatTimeDomainData(buf);
- let r=0;for(let i=0;i<buf.length;i++)r+=buf[i]*buf[i];r=Math.sqrt(r/buf.length);
- if(r<TH[st().sens])return null;
  const sr=AC.sampleRate,W=1024,tmin=Math.floor(sr/1100),tmax=Math.min(W-1,Math.floor(sr/70));
+ /* On analyse la fin du tampon : ce sont les échantillons les plus récents (moins de retard). */
+ const o=Math.max(0,buf.length-W-tmax-2);
+ let r=0;for(let i=o;i<buf.length;i++)r+=buf[i]*buf[i];r=Math.sqrt(r/(buf.length-o));
+ if(r<TH[st().sens])return null;
  if(!yb||yb.length!==tmax+2)yb=new Float32Array(tmax+2);
- for(let t=1;t<=tmax+1&&t<W;t++){let s=0;for(let i=0;i<W;i++){const d=buf[i]-buf[i+t];s+=d*d}yb[t]=s}
+ for(let t=1;t<=tmax+1;t++){let s=0;for(let i=o;i<o+W;i++){const d=buf[i]-buf[i+t];s+=d*d}yb[t]=s}
  yb[0]=1;let run=0;
  for(let t=1;t<=tmax;t++){run+=yb[t];yb[t]=run?yb[t]*t/run:1}
  let tau=-1;
  for(let t=tmin;t<tmax;t++){if(yb[t]<.15){while(t+1<tmax&&yb[t+1]<yb[t])t++;tau=t;break}}
+ /* voix soufflée ou micro de téléphone : pas de creux net, on garde le meilleur s'il reste correct */
+ if(tau<0){let bt=-1,bv=.3;for(let t=tmin;t<tmax;t++)if(yb[t]<bv){bv=yb[t];bt=t}tau=bt}
  if(tau<1)return null;
  const a=yb[tau-1],b=yb[tau],c=yb[tau+1],den=a+c-2*b,sh=den?(a-c)/(2*den):0;
  return fm(sr/(tau+clamp(sh,-1,1)));
 }
+/* Lissage sur une durée fixe (≈ 0,1 s) et non sur un nombre d'images : même résultat sur un téléphone lent. */
 const rh=[];let lastDet=0,lastP=null;
-function pitch(){const t=now();if(t-lastDet<.024)return lastP;lastDet=t;lastP=pitch1();return lastP}
-function pitch1(){const r=detect();rh.push(r);if(rh.length>5)rh.shift();if(r==null)return null;return median(rh.filter(x=>x!=null))}
+function pitch(){const t=now();if(t-lastDet<.02)return lastP;lastDet=t;lastP=pitch1(t);return lastP}
+function pitch1(t){const r=detect();rh.push({t,m:r});while(rh.length&&rh[0].t<t-.1)rh.shift();if(r==null)return null;return median(rh.filter(x=>x.m!=null&&Math.abs(x.m-r)<7).map(x=>x.m))}
+
+/* ---------- notation des mélodies chantées (échauffements, chansons) ----------
+   Entre la note attendue et la note détectée, il y a un retard : latence du micro (souvent 0,1 à 0,3 s sur Android)
+   et temps de réaction. On l'estime à chaque essai, puis on juge chaque note sur sa partie tenue (médiane des écarts),
+   sans compter l'attaque ni le glissement depuis la note précédente. */
+const lagNow=()=>clamp(isFinite(+st().lag)?+st().lag:.15,0,.6);
+function grade(segs,trace,tol,expAt){
+ const T0=segs[0].t0,T1=segs[segs.length-1].t1,v=trace.filter(p=>p.m!=null);
+ const segAt=t=>{for(const s of segs)if(t>=s.t0&&t<s.t1)return s;return null};
+ let lag=lagNow(),bc=Infinity,n0=0;
+ for(let L=0;L<=.6001;L+=.02){let sum=0,n=0;for(const p of v){const tt=p.t-L;if(tt<T0||tt>=T1)continue;const s=segAt(tt);if(!s)continue;sum+=Math.min(Math.abs((p.m-expAt(s,tt))*100),300);n++}
+  if(n>=10){const c=sum/n+L*15;if(c<bc){bc=c;lag=L;n0=n}}}
+ for(const s of segs){const d=s.t1-s.t0,a=s.t0+lag+Math.min(.12,d*.25),b=s.t1+lag;let f=0;const ds=[];
+  for(const p of trace){if(p.t<a||p.t>=b)continue;f++;if(p.m!=null)ds.push(Math.abs((p.m-expAt(s,p.t-lag))*100))}
+  const cov=f?ds.length/f:0,md=ds.length?median(ds):999;s.st=cov<.3?'bad':md<=tol?'ok':md<=tol*2.2?'mid':'bad'}
+ if(n0>=30&&bc<90){st().lag=Math.round((lagNow()*.6+lag*.4)*1000)/1000;save()}
+ return lag;
+}
 
 /* ---------- couleurs pour les canvas ---------- */
 let C={};
@@ -723,11 +746,11 @@ function runWarm(w){
  </div>`;
  const roll=new Roll($('#roll'));roll.ph=.3;roll.playhead=true;roll.tol=tol;
  roll.win=Math.max(4.5,w.P.reduce((a,p)=>a+p[1],0)*spb*1.1);roll.lo=tonics[0]-3;roll.hi=tonics[tonics.length-1]+span+3;
- let k=-1,ph='idle',segs=[],sStart=0,sEnd=0,lEnd=0,paused=false,dead=false,res=[],timer=0,pT=0;
+ let k=-1,ph='idle',segs=[],sStart=0,sEnd=0,lEnd=0,paused=false,dead=false,res=[],timer=0,pT=0,lag=lagNow();
  const exp=(s,t)=>s.m2==null?s.m:s.m+(s.m2-s.m)*clamp((t-s.t0)/(s.t1-s.t0),0,1);
  const segAt=t=>segs.find(s=>t>=s.t0&&t<s.t1);
- roll.devAt=p=>{if(ph!=='sing'&&ph!=='eval')return null;const s=segAt(p.t-.08);return s?(p.m-exp(s,p.t-.08))*100:null};
- const build=(t0,ton)=>{let t=t0;return w.P.map((p,j)=>{const d=p[1]*spb,s={t0:t,t1:t+d,m:ton+p[0],m2:p[2]!=null?ton+p[2]:null,syl:w.syls?w.syls[j]:w.syl,n:0,f:0,sum:0};t+=d;return s})};
+ roll.devAt=p=>{if(ph!=='sing'&&ph!=='eval')return null;const s=segAt(p.t-lag);return s?(p.m-exp(s,p.t-lag))*100:null};
+ const build=(t0,ton)=>{let t=t0;return w.P.map((p,j)=>{const d=p[1]*spb,s={t0:t,t1:t+d,m:ton+p[0],m2:p[2]!=null?ton+p[2]:null,syl:w.syls?w.syls[j]:w.syl};t+=d;return s})};
  const play=(ls,vol)=>ls.forEach(s=>tone(s.m,at(s.t0),(s.t1-s.t0)*(w.stac?.5:.95),{to:s.m2,vol}));
  R={frame,stop(){dead=true;clearTimeout(timer);roll.kill()}};
  $('#wP').onclick=()=>{if(dead)return;if(!paused){paused=true;pT=now();stopAll();clearTimeout(timer);ph='idle';$('#wP').textContent='Reprendre';$('#wS').textContent='En pause'}else{paused=false;$('#wP').textContent='Pause';k--;rep()}};
@@ -736,7 +759,7 @@ function runWarm(w){
  function rep(){
   if(dead)return;k++;if(k>=tonics.length)return finish();
   const ton=tonics[k];$('#wC').textContent=`Répétition ${k+1} / ${tonics.length}`;$('#wK').textContent=`Départ : ${nn(ton)}`;
-  ph='listen';$('#wS').textContent='Écoute…';$('#wS').dataset.s='';
+  ph='listen';lag=lagNow();$('#wS').textContent='Écoute…';$('#wS').dataset.s='';
   const ls=build(now()+.4,ton);play(ls);lEnd=ls[ls.length-1].t1;
   const c1=lEnd+spb*.5,c2=c1+spb;click(at(c1));click(at(c2),true);gate(c2+.06);
   sStart=c2+spb;segs=build(sStart,ton);sEnd=segs[segs.length-1].t1;
@@ -748,12 +771,13 @@ function runWarm(w){
   roll.trace.push({t,m:p});if(roll.trace.length>2400)roll.trace.splice(0,600);
   if(ph==='listen'&&t>=lEnd){ph='count';$('#wS').textContent='Prépare-toi… 2, 1'}
   if(ph==='count'&&t>=sStart-.05){ph='sing';$('#wS').textContent='À toi !'}
-  if(ph==='sing'){const s=segAt(t-.08);if(s){s.f++;if(p!=null){s.n++;s.sum+=Math.min(Math.abs((p-exp(s,t-.08))*100),300)}}if(t>=sEnd+.3)evaluate()}
+  if(ph==='sing'&&t>=sEnd+.7)evaluate();
   roll.draw(t);
  }
  function evaluate(){
   ph='eval';let ok=0;
-  for(const s of segs){const cov=s.f?s.n/s.f:0,m=s.n?s.sum/s.n:999;s.st=cov<.3?'bad':m<=tol?'ok':m<=tol*2.2?'mid':'bad';if(s.st==='ok')ok++}
+  lag=grade(segs,roll.trace,tol,exp);
+  for(const s of segs)if(s.st==='ok')ok++;
   res.push({ton:tonics[k],v:Math.round(ok/segs.length*100)});
   $('#wS').textContent=`${ok} / ${segs.length} note${segs.length>1?'s':''} juste${ok>1?'s':''}`;$('#wS').dataset.s=ok/segs.length>=.6?'ok':'bad';
   timer=setTimeout(rep,1300);
@@ -791,42 +815,55 @@ function runSong(s){
   <div class="rollw"><canvas id="roll" class="roll"></canvas></div>
   <div class="lyr" id="sLy">${s.L.map((line,li)=>`<p>${line.map(([,,syl],j)=>{const idx=flat.findIndex(f=>f.li===li)+j,t=esc(syl.replace('~',''));return`<span data-i="${idx}">${t}</span>${syl.endsWith('~')?'':' '}`}).join('')}</p>`).join('')}</div>
   <div class="ctrl"><div class="cg"><span>Tonalité</span><button class="btn" id="sTd" aria-label="Plus grave">−</button><b id="sTr"></b><button class="btn" id="sTu" aria-label="Plus aigu">+</button></div>
-  <div class="cg"><span>Tempo</span><button class="btn" data-tp="0.75">Lent</button><button class="btn" data-tp="1">Normal</button></div></div>
+  <div class="cg"><span>Tempo</span><button class="btn" data-tp="0.75">Lent</button><button class="btn" data-tp="1">Normal</button></div>
+  <div class="cg"><span>Mélodie pendant que je chante</span><button class="btn" data-gd="1">Oui</button><button class="btn" data-gd="0">Non</button></div></div>
   <div id="sRes"></div>
   <div class="ex-act"><button class="btn" id="sL">Écouter</button><button class="btn pri" id="sS">Chanter</button></div>
-  <p class="desc">${esc(s.info)}${st().phones?'':' Sans écouteurs, tu chantes a cappella en suivant la portée : le piano ne joue que pendant l’écoute.'}</p>
+  <p class="desc">${esc(s.info)}</p>
+  <p class="desc" id="sGd"></p>
  </div>`;
  const spans=$$('#sLy span'),roll=new Roll($('#roll'));roll.ph=.25;roll.win=5.5;roll.playhead=true;roll.tol=tol;
- roll.devAt=p=>{if(mode!=='sing'&&mode!=='done')return null;const sg=segs.find(x=>p.t-.08>=x.t0&&p.t-.08<x.t1);return sg?(p.m-sg.m)*100:null};
+ let lag=lagNow();
+ roll.devAt=p=>{if(mode!=='sing'&&mode!=='done')return null;const sg=segs.find(x=>p.t-lag>=x.t0&&p.t-lag<x.t1);return sg?(p.m-sg.m)*100:null};
  const spb=()=>60/(s.bpm*tempo);
- const build=t0=>flat.map((n,i)=>({t0:t0+n.b0*spb(),t1:t0+n.b1*spb(),m:60+n.o+tr,syl:n.syl,i,li:n.li,n:0,f:0,sum:0}));
+ const build=t0=>flat.map((n,i)=>({t0:t0+n.b0*spb(),t1:t0+n.b1*spb(),m:60+n.o+tr,syl:n.syl,i,li:n.li}));
+ /* Guide pendant le chant. Avec écouteurs : la mélodie normale. Sur le haut-parleur, le micro entend aussi le piano :
+    on le joue doucement une octave au-dessus. Quand tu chantes, ta voix (plus grave) l'emporte dans la détection ;
+    quand tu te tais, le piano seul est lu une octave trop haut et ne compte donc pas comme une note juste. */
+ function guide(){$$('[data-gd]').forEach(x=>x.setAttribute('aria-pressed',(x.dataset.gd==='1')===!!st().guide));
+  $('#sGd').textContent=!st().guide?'Tu chantes a cappella en suivant la portée : le piano ne joue que pendant l’écoute.':st().phones?'Avec tes écouteurs, le piano joue la mélodie pendant que tu chantes.':'Pendant que tu chantes, le piano joue doucement la mélodie une octave au-dessus, pour ne pas gêner la détection. Avec des écouteurs, c’est encore mieux (Progrès › Réglages).'}
  function upd(){$('#sKey').textContent=`Tonalité : ${st().names==='fr'?KEYS[((tr%12)+12)%12]+' majeur':['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][((tr%12)+12)%12]+' major'}`;$('#sTr').textContent=tr>0?'+'+tr:tr<0?'−'+(-tr):'0';$$('[data-tp]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.tp===tempo));
   roll.lo=60+omin+tr-3;roll.hi=60+omax+tr+3;if(mode==='idle'||mode==='done'){segs=build(0);roll.segs=segs;roll.freeze=-.6;roll.trace=[]}}
- function btns(){const busy=mode==='listen'||mode==='count'||mode==='sing';$('#sL').textContent=busy?'Arrêter':'Écouter';$('#sS').disabled=busy;$('#sTd').disabled=$('#sTu').disabled=busy;$$('[data-tp]').forEach(x=>x.disabled=busy)}
+ function btns(){const busy=mode==='listen'||mode==='count'||mode==='sing';$('#sL').textContent=busy?'Arrêter':'Écouter';$('#sS').disabled=busy;$('#sTd').disabled=$('#sTu').disabled=busy;$$('[data-tp],[data-gd]').forEach(x=>x.disabled=busy)}
  function stopSong(){stopAll();mode='idle';spans.forEach(x=>x.classList.remove('on'));upd();btns()}
  $('#sTd').onclick=()=>{tr=Math.max(-12,tr-1);mode='idle';clearCols();upd()};$('#sTu').onclick=()=>{tr=Math.min(12,tr+1);mode='idle';clearCols();upd()};
  $$('[data-tp]').forEach(x=>x.onclick=()=>{tempo=+x.dataset.tp;mode='idle';clearCols();upd()});
+ $$('[data-gd]').forEach(x=>x.onclick=()=>{st().guide=x.dataset.gd==='1';save();guide()});
  $('#sL').onclick=()=>{if(mode==='listen'||mode==='count'||mode==='sing')return stopSong();ac();stopAll();clearCols();$('#sRes').innerHTML='';mode='listen';roll.freeze=null;roll.trace=[];
   segs=build(now()+.5);segs.forEach(x=>tone(x.m,at(x.t0),(x.t1-x.t0)*.92));tEnd=segs[segs.length-1].t1;gate(tEnd);roll.segs=segs;btns()};
  $('#sS').onclick=()=>{ac();ensureInput().then(ok=>{if(!ok||dead)return;stopAll();clearCols();$('#sRes').innerHTML='';mode='count';roll.freeze=null;roll.trace=[];
-  const t0=now()+.4,q=spb();for(let i=0;i<4;i++)click(at(t0+i*q),i===0);gate(t0+3*q+.06);
-  segs=build(t0+4*q);if(st().phones)segs.forEach(x=>tone(x.m,at(x.t0),(x.t1-x.t0)*.92,{vol:.13}));tEnd=segs[segs.length-1].t1;roll.segs=segs;btns()})};
+  const t0=now()+.4,q=spb();for(let i=0;i<4;i++)click(at(t0+i*q),i===0);gate(t0+3*q+.06);lag=lagNow();
+  segs=build(t0+4*q);
+  if(st().phones)segs.forEach(x=>tone(x.m,at(x.t0),(x.t1-x.t0)*.92,{vol:.13}));
+  else if(st().guide)segs.forEach(x=>tone(x.m+12,at(x.t0),(x.t1-x.t0)*.85,{vol:.16}));
+  tEnd=segs[segs.length-1].t1;roll.segs=segs;btns()})};
  function clearCols(){spans.forEach(x=>x.className='');cur=-1}
  R={frame,stop(){dead=true;roll.kill()}};
- upd();btns();
+ upd();btns();guide();
  function frame(t,p){
   if(mode==='listen'||mode==='count'||mode==='sing'){
    if(mode==='count'&&t>=segs[0].t0-.05)mode='sing';
    const i=segs.findIndex(x=>t>=x.t0&&t<x.t1);
    if(i!==cur){if(cur>=0)spans[cur].classList.remove('on');if(i>=0){spans[i].classList.add('on');const ly=$('#sLy'),sp=spans[i];ly.scrollTop=sp.offsetTop-ly.offsetTop-34}cur=i}
-   if(mode==='sing'){roll.trace.push({t,m:p});const sg=segs.find(x=>t-.08>=x.t0&&t-.08<x.t1);if(sg){sg.f++;if(p!=null){sg.n++;sg.sum+=Math.min(Math.abs((p-sg.m)*100),300)}}if(t>=tEnd+.4)evaluate()}
+   if(mode==='sing'){roll.trace.push({t,m:p});if(t>=tEnd+.7)evaluate()}
    else if(mode==='listen'&&t>=tEnd+.3)stopSong();
   }
   roll.draw(t);
  }
  function evaluate(){
   mode='done';if(cur>=0)spans[cur].classList.remove('on');cur=-1;let ok=0;const per={};
-  for(const x of segs){const cov=x.f?x.n/x.f:0,m=x.n?x.sum/x.n:999;x.st=cov<.3?'bad':m<=tol?'ok':m<=tol*2.2?'mid':'bad';if(x.st==='ok')ok++;spans[x.i].className=x.st;(per[x.li]=per[x.li]||[0,0])[1]++;if(x.st==='ok')per[x.li][0]++}
+  lag=grade(segs,roll.trace,tol,x=>x.m);
+  for(const x of segs){if(x.st==='ok')ok++;spans[x.i].className=x.st;(per[x.li]=per[x.li]||[0,0])[1]++;if(x.st==='ok')per[x.li][0]++}
   const sc=Math.round(ok/segs.length*100);let worst=null,wv=2;for(const li in per){const v=per[li][0]/per[li][1];if(v<wv){wv=v;worst=+li}}
   record('song',s.n,sc);
   const wl=worst!=null&&wv<.7?`À retravailler : « ${s.L[worst].map(x=>x[2]).join(' ').replace(/~ /g,'')} »`:'';
@@ -842,14 +879,29 @@ function runTess(){
  endRunner();stage('Mesurer ma tessiture');const B=$('#stBody');
  B.innerHTML=`<div class="ex"><div class="tgt"><div class="tgt-l" id="tL">Étape 1 / 2 · le grave</div><div class="tgt-n" id="tN">—</div><div class="tgt-s" id="tS">Note la plus grave tenue : —</div></div>
  <div class="rollw"><canvas id="roll" class="roll"></canvas></div>
- <p class="desc" id="tD">Sur « a », pars d’une note confortable et descends doucement, note par note, jusqu’à la plus grave que tu peux tenir sans forcer ni grogner. Tiens chaque note environ une seconde.</p>
+ <div class="hold"><i id="tHold"></i></div>
+ <p class="desc" id="tD">Sur « a », pars d’une note confortable et descends doucement, note par note, jusqu’à la plus grave que tu peux tenir sans forcer ni grogner. Tiens chaque note environ une seconde : la barre verte se remplit quand la note est retenue.</p>
  <div class="ex-act"><button class="btn" id="tR">Recommencer l’étape</button><button class="btn pri" id="tV">Valider</button></div></div>`;
  const roll=new Roll($('#roll'));roll.near=true;roll.tol=20;roll.win=6;roll.ph=.85;roll.lo=st().lo-7;roll.hi=st().hi+7;
- let step=1,low=null,high=null,win=[],dead=false,lastShow=0;
+ /* Note « tenue » : sur les 0,6 dernières secondes, voix présente au moins 60 % du temps et 70 % des mesures
+    à moins d'un demi-ton de la médiane (le vibrato et les petites coupures du micro sont tolérés).
+    Tout est compté en temps, pas en nombre d'images, pour marcher aussi sur un téléphone lent. */
+ const HOLD=.6;
+ let step=1,low=null,high=null,win=[],dead=false,lastShow=0,run=null;
+ function held(t){
+  while(win.length&&win[0].t<t-HOLD)win.shift();
+  if(!win.length||win[0].t>t-HOLD+.08)return null;
+  const v=win.filter(x=>x.m!=null).map(x=>x.m);if(v.length<5||v.length/win.length<.6)return null;
+  const md=median(v);return v.filter(m=>Math.abs(m-md)<=.5).length/v.length>=.7?md:null}
  R={frame(t,p){roll.trace.push({t,m:p});if(roll.trace.length>1800)roll.trace.splice(0,600);
-  if(p!=null){if(p<roll.lo+1)roll.lo=Math.floor(p)-2;if(p>roll.hi-1)roll.hi=Math.ceil(p)+2;win.push({t,m:p});while(win.length&&win[0].t<t-.6)win.shift();
-   if(win.length>=15&&win[0].t<=t-.5){const ms=win.map(x=>x.m).sort((a,b)=>a-b);if(ms[ms.length-1]-ms[0]<.8){const n=Math.round(median(ms));if(step===1&&(low==null||n<low)){low=n;show()}if(step===2&&(high==null||n>high)){high=n;show()}}}}
-  else win=[];
+  win.push({t,m:p});
+  if(p!=null){if(p<roll.lo+1)roll.lo=Math.floor(p)-2;if(p>roll.hi-1)roll.hi=Math.ceil(p)+2}
+  /* barre de progression : depuis combien de temps la même note est tenue */
+  const v=win.filter(x=>x.m!=null&&x.t>t-.15).map(x=>x.m),cur=v.length?Math.round(median(v)):null;
+  if(cur==null){if(!run||t-run.last>.25)run=null}else if(!run||run.n!==cur)run={n:cur,t0:t,last:t};else run.last=t;
+  $('#tHold').style.width=run?clamp((t-run.t0)/HOLD*100,0,100)+'%':'0%';
+  const md=held(t);
+  if(md!=null){const n=Math.round(md);if(step===1&&(low==null||n<low)){low=n;show()}if(step===2&&(high==null||n>high)){high=n;show()}}
   if(p!=null&&t-lastShow>.1){lastShow=t;$('#tN').textContent=nn(p)}
   roll.draw(t)},stop(){dead=true;roll.kill()}};
  const show=()=>{$('#tS').textContent=step===1?`Note la plus grave tenue : ${low!=null?nn(low):'—'}`:`Note la plus aiguë tenue : ${high!=null?nn(high):'—'}`};
@@ -946,8 +998,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(tS){logTime();if(!$('#stage').hidden)tS=now()}if(!$('#stage').hidden)closeStage()}});
 
 document.addEventListener('pointerdown',()=>{try{ac()}catch(e){}},{once:true,capture:true});
+/* Sur Android, un simple appui (pointerdown) n'autorise pas encore le son : on relance l'audio au « clic ». */
+document.addEventListener('click',()=>{try{if(AC&&AC.state!=='running')AC.resume().catch(()=>{})}catch(e){}},{capture:true});
 /* ---------- boucle principale ---------- */
-function loop(){const t=now();let p=(an||sim.on)?pitch():null;if(p!=null&&t<gateUntil)p=null;if(R&&R.frame){try{R.frame(t,p)}catch(err){}}requestAnimationFrame(loop)}
+function loop(){const t=now();let p=(an||sim.on)?pitch():null;if(p!=null&&t<gateUntil)p=null;if(R&&R.frame){try{R.frame(t,p)}catch(err){if(!loop.err){loop.err=1;console.error(err)}}}requestAnimationFrame(loop)}
 renderAll();requestAnimationFrame(loop);
 /* Mises à jour : à l'ouverture et au retour dans l'app, on compare la version en ligne à celle-ci. */
 let updWanted=false,lastChk=0;

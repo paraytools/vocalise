@@ -3,3 +3,5 @@ Thumbs.db
 .DS_Store
 # Notes privées pour Claude Code (comptes, publication)
 CLAUDE.local.md
+# Outils de test locaux (fausse voix)
+dev/
