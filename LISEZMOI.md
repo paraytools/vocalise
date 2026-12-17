@@ -4,12 +4,36 @@ Web app installable (PWA) : un dossier de fichiers statiques, sans serveur ni ba
 
 ## Fichiers
 
-| Fichier | Rôle |
+Pas d'étape de compilation : le navigateur charge directement les modules JavaScript (`<script type="module">`).
+
+| Dossier / fichier | Rôle |
 |---|---|
-| `index.html` | toute l'app (HTML, CSS, JS) |
+| `index.html` | structure des écrans (HTML seul) |
+| `css/` | `base.css` (couleurs, boutons, cartes), `views.css` (onglets), `exercise.css` (écran d'exercice), `overlays.css` (fenêtres, bandeaux) |
+| `js/main.js` | point d'entrée : navigation, boutons, boucle d'animation |
+| `js/version.js` | numéro de version de l'app |
+| `js/audio/` | moteur audio (`engine`), sons joués (`synth`), micro (`mic`, `input`), **détection de la hauteur** (`pitch`) et **notation** (`grade`) |
+| `js/exercises/` | un fichier par famille d'exercices : justesse, échauffements, chansons, tessiture |
+| `js/views/` | contenu des onglets (accueil, listes, progrès et réglages) |
+| `js/ui/` | composants d'affichage : portée qui défile (`roll`), fenêtres (`dom`), résultats, icônes |
+| `js/data/` | contenus : exercices, chansons, conseils, types de voix |
+| `js/store.js` | réglages et progrès, enregistrés dans le navigateur (`localStorage`) |
 | `sw.js` | service worker : fonctionnement hors ligne + récupération des nouvelles versions |
-| `manifest.webmanifest` | nom, couleurs et icônes pour l'installation |
-| `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | icônes (Android, iPhone) |
+| `manifest.webmanifest`, icônes | installation sur l'écran d'accueil |
+| `tests/` | tests automatiques (Node) |
+
+## Tests
+
+```
+npm test
+```
+
+(ou `node --test "tests/*.test.js"`, Node 20 ou plus, rien à installer.) Les tests vérifient :
+
+- la détection de la hauteur sur des voix synthétiques : notes tenues, chant rapide, spectre de téléphone,
+  piano qui fuit dans le micro, vrais sauts d'octave, **aucune fausse erreur d'octave** ;
+- la notation : chant juste avec latence, chant faux d'un demi-ton, silence, glissando ;
+- la cohérence des fichiers : chaque import existe, et `sw.js` met bien en cache tous les fichiers de l'app.
 
 ## Mise en ligne
 
@@ -20,15 +44,15 @@ Sur l'iPhone : ouvrir l'adresse dans Safari › Partager › « Sur l'écran d'a
 
 ## Publier une mise à jour
 
-1. Dans `index.html`, augmenter `const APP_VERSION='1.0.0'` (par ex. `1.0.1`).
+1. Dans `js/version.js`, augmenter `APP_VERSION` (par ex. `1.2.0` → `1.2.1`), et le même numéro dans le commentaire `const APP_VERSION='…'` en haut de `index.html` (lu par les anciennes installations ; un test vérifie qu'ils sont égaux).
 2. Remettre le dossier sur le **même site** (Netlify : onglet *Deploys* du site › glisser le dossier ; GitHub Pages : push).
 
 À l'ouverture de l'app, ou quand on y revient, elle compare sa version à celle du serveur.
 Si elle est différente, un bandeau « Une nouvelle version est disponible » apparaît
 (jamais pendant un exercice) ; « Mettre à jour » recharge l'app. Les progrès enregistrés sont conservés.
 
-`sw.js` n'a pas besoin d'être modifié : il charge toujours les fichiers depuis le réseau quand c'est possible
-et ne sert le cache qu'hors ligne.
+`sw.js` charge toujours les fichiers depuis le réseau quand c'est possible et ne sert le cache qu'hors ligne.
+Seule règle : **tout nouveau fichier CSS ou JS doit être ajouté à la liste `SHELL` de `sw.js`** (un test le vérifie).
 
 ## Test en local sur ordinateur
 
@@ -39,6 +63,6 @@ Lancer plutôt un petit serveur dans le dossier :
 python -m http.server 8000
 ```
 
-puis ouvrir http://localhost:8000.
+(ou `npm run serve`), puis ouvrir http://localhost:8000.
 
 Ajouter `#demo` à l'adresse permet d'essayer l'app avec une voix simulée quand le micro n'est pas disponible.

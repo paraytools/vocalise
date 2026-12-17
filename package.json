@@ -1,0 +1,10 @@
+{
+  "name": "vocalise",
+  "private": true,
+  "description": "Vocalise — coach de chant (PWA statique, sans étape de build)",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\"",
+    "serve": "python -m http.server 8000"
+  }
+}
