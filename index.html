@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2b1842">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vocalise">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Vocalise — coach de chant</title>
+<meta name="claude:search" content="Application de coach vocal en français pour apprendre à chanter juste sur smartphone. On écoute une note, on la chante et une courbe montre en direct si la voix est trop haute ou trop basse ; il y a aussi des échauffements, des chansons traditionnelles en mode karaoké, une mesure de tessiture et un suivi des progrès. Interface mobile prune et corail, façon accordeur vocal ou application d'entraînement au chant.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#f6f3fa;--card:#fff;--ink:#1d1527;--mut:#6b6178;--line:#e4dcee;--lil:#ece4f7;--seg:#cbb9e8;--segon:#8a63d2;--plum:#2b1842;--plumt:#5b3a8c;--acc:#ff5a4e;--ok:#12a38f;--amb:#e8970f;--r:18px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#100b16;--card:#1b1424;--ink:#f3eef9;--mut:#a99cb8;--line:#2e2440;--lil:#2a2040;--seg:#4b3b6b;--segon:#a98be8;--plum:#1f1131;--plumt:#c9b3f0}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#100b16;--card:#1b1424;--ink:#f3eef9;--mut:#a99cb8;--line:#2e2440;--lil:#2a2040;--seg:#4b3b6b;--segon:#a98be8;--plum:#1f1131;--plumt:#c9b3f0}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.08;margin:0;letter-spacing:-.01em}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 18px 8px;background:var(--plum);color:#fff}
+.brand{display:flex;gap:9px;align-items:center;font:700 20px Sora,sans-serif}
+.top small{opacity:.78;font-size:13px;text-align:right}
+.view{padding:0 16px 24px}
+.vt{font-size:34px;margin:22px 0 6px}.vs{color:var(--mut);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:0 0 14px}
+.card h3{font-size:18px;margin:0 0 12px}
+.btn{min-height:44px;padding:10px 18px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.ghost{background:transparent}
+.btn.big{width:100%;min-height:54px;font-size:17px}
+.btn:disabled{opacity:.45;cursor:default}
+.pill{display:inline-block;padding:5px 12px;border-radius:999px;background:var(--plum);color:#fff;font-size:13px;font-weight:600}
+.pill.soft{background:var(--lil);color:var(--ink)}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+</style>
+<div id="app">
+<header class="top">
+  <div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="14" fill="#ff5a4e"/><path d="M6 15c2.5 0 2.5-6 5-6s2.5 10 5 10 2.5-6 6-6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>Vocalise</div>
+  <small id="topVoice"></small>
+</header>
+
+<style>
+.hero{margin:0 -16px;background:var(--plum);color:#fff;padding:6px 18px 22px}
+.hero .hi{margin:8px 0 4px;opacity:.78;font-weight:600}
+.hero h1{font-size:clamp(30px,8.4vw,42px);max-width:13em}
+.hero-art{display:block;width:100%;height:auto;margin:14px 0 10px}
+.hcard{background:var(--card);color:var(--ink);border-radius:var(--r);padding:18px;box-shadow:0 14px 34px rgba(16,6,32,.28)}
+.hcard-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.hcard-h b{font:700 19px Sora,sans-serif}.hcard-h span{color:var(--mut);font-size:14px}
+.steps{margin:12px 0 16px;padding:0;list-style:none;counter-reset:s;display:grid;gap:8px}
+.steps li{counter-increment:s;display:flex;gap:10px;align-items:center;font-size:15px}
+.steps li::before{content:counter(s);width:26px;height:26px;border-radius:50%;background:var(--lil);display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 12px 10px}
+.tile b{font:700 27px/1.1 Sora,sans-serif;display:block}.tile span{font-size:13px;color:var(--mut)}
+.quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.qcard{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:88px}
+.qcard b{font:700 16px Sora,sans-serif}.qcard span{color:var(--mut);font-size:14px}
+.qcard svg{color:var(--acc);margin-bottom:4px}
+.tip{margin-top:14px;border-left:4px solid var(--acc);background:var(--card);border-radius:0 16px 16px 0;padding:12px 14px}
+.tip b{font-size:14px;color:var(--plumt)}.tip p{margin:4px 0 0}
+</style>
+<section class="view" id="v-home">
+  <div class="hero">
+    <p class="hi" id="hHello">Bonjour !</p>
+    <h1>Ta voix, un peu plus juste chaque jour.</h1>
+    <svg class="hero-art" viewBox="0 0 340 120" aria-hidden="true">
+      <g stroke="#fff" stroke-opacity=".16" stroke-width="1.5"><path d="M0 20H340M0 40H340M0 60H340M0 80H340M0 100H340"/></g>
+      <rect x="196" y="44" width="144" height="18" rx="9" fill="#12a38f" opacity=".85"/>
+      <text x="206" y="38" fill="#fff" font-family="Inter,sans-serif" font-size="12" font-weight="600" opacity=".85">Note cible · La3</text>
+      <path d="M6 104C46 104 58 28 98 36S150 92 182 66S228 52 318 53" fill="none" stroke="#ff5a4e" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="318" cy="53" r="9" fill="#fff"/><circle cx="318" cy="53" r="4" fill="#12a38f"/>
+    </svg>
+    <div class="hcard">
+      <div class="hcard-h"><b>Séance du jour</b><span>≈ 10 min</span></div>
+      <ol class="steps" id="hSteps"></ol>
+      <button class="btn pri big" id="hStart">Commencer la séance</button>
+    </div>
+  </div>
+  <div class="stats" id="hStats"></div>
+  <div class="quick">
+    <button class="qcard" data-go="pitch:visuel"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><b>Justesse visuelle</b><span>Reproduis 8 notes</span></button>
+    <button class="qcard" data-go="pitch:miroir"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Miroir</b><span>Vois ta note en direct</span></button>
+    <button class="qcard" data-go="tess"><svg class="i" viewBox="0 0 24 24"><path d="M4 18h5v-6h6V6h5"/></svg><b>Ma tessiture</b><span id="hTess"></span></button>
+    <button class="qcard" data-go="song:today"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><b>Chanson du jour</b><span id="hSong"></span></button>
+  </div>
+  <div class="tip"><b>Conseil du coach</b><p id="hTip"></p></div>
+</section>
+
+<style>
+.seg{display:flex;background:var(--lil);border-radius:999px;padding:4px;gap:4px;margin-bottom:10px}
+.seg button{flex:1;border:0;background:transparent;border-radius:999px;min-height:42px;font-weight:600;cursor:pointer;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 5px rgba(0,0,0,.14)}
+.zone{color:var(--mut);font-size:14px;margin:0 0 14px}.zone a{color:var(--acc);font-weight:600;cursor:pointer}
+.list{display:grid;gap:10px}
+.mode{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;cursor:pointer;width:100%}
+.mode .ic{width:46px;height:46px;border-radius:14px;background:var(--lil);display:grid;place-items:center;color:var(--plumt)}
+.mode b{display:block;font:700 17px Sora,sans-serif;margin-bottom:2px}.mode span{color:var(--mut);font-size:14px;display:block;line-height:1.4}
+.mode .go{color:var(--acc);font-weight:700;font-size:22px}
+.mode em{font-style:normal;font-size:12px;font-weight:700;color:var(--plumt);background:var(--lil);padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:2px}
+.rowbtn{margin:0 0 14px}
+.foot{color:var(--mut);font-size:13px;margin-top:14px}
+</style>
+<section class="view" id="v-pitch" hidden>
+  <h2 class="vt">Justesse</h2>
+  <p class="vs">Écoute, chante, ajuste. Choisis ton niveau puis un mode.</p>
+  <div class="seg" id="lvSeg" role="group" aria-label="Niveau"></div>
+  <p class="zone" id="pZone"></p>
+  <div class="list" id="pModes"></div>
+</section>
+
+<section class="view" id="v-warm" hidden>
+  <h2 class="vt">Échauffements</h2>
+  <p class="vs">Le piano joue le motif, puis c’est à toi. Chaque répétition monte d’un demi-ton, dans ta zone confortable.</p>
+  <button class="btn pri big rowbtn" id="wAll">Routine complète · 5 exercices</button>
+  <div class="list" id="wList"></div>
+</section>
+
+<section class="view" id="v-songs" hidden>
+  <h2 class="vt">Chansons</h2>
+  <p class="vs">Suis la mélodie sur la portée défilante, comme au karaoké. Les chansons sont automatiquement transposées pour ta voix.</p>
+  <div class="list" id="sList"></div>
+  <p class="foot">Chansons et mélodies du domaine public.</p>
+</section>
+
+<style>
+.days{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;align-items:end;height:120px}
+.days div{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.days i{display:block;width:100%;border-radius:6px 6px 3px 3px;background:var(--acc);min-height:3px}
+.days i.z{background:var(--lil)}
+.days span{font-size:11px;color:var(--mut)}
+.rbars{width:100%;display:grid;gap:8px;text-align:left}
+.rb{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 2.4em;gap:10px;align-items:center;font-size:14px}
+.rb>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rb i{height:10px;background:var(--lil);border-radius:99px;overflow:hidden;display:block}
+.rb u{display:block;height:100%;border-radius:99px;background:var(--ok)}
+.rb u.bad{background:var(--acc)}.rb u.mid{background:var(--amb)}
+.rb em{font-style:normal;font-weight:700;text-align:right}
+.kb{display:flex;gap:2px;margin:12px 0 4px;height:54px;align-items:stretch}
+.kb i{flex:1;border-radius:3px;background:var(--lil);position:relative}
+.kb i.b{background:var(--line);margin-bottom:18px}
+.kb i.on{background:var(--ok)}.kb i.b.on{background:#0b7c6c}
+.kbl{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-bottom:12px}
+.hist{list-style:none;margin:0;padding:0;display:grid}
+.hist li{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.hist li:first-child{border-top:0}
+.hist small{color:var(--mut)}.hist b{font-weight:700}
+.set{display:grid;gap:14px}
+.set label{display:grid;gap:6px;font-weight:600;font-size:15px}
+.set select{min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:8px 10px;font-size:16px}
+.set .chk{grid-template-columns:auto 1fr;align-items:center;gap:12px;font-weight:500}
+.set .chk input{width:24px;height:24px;accent-color:var(--acc)}
+.help ol{padding-left:20px;margin:6px 0}.help li{margin:4px 0}.help p{margin:6px 0;color:var(--mut);font-size:15px}
+</style>
+<section class="view" id="v-prog" hidden>
+  <h2 class="vt">Progrès</h2>
+  <div class="stats" id="pStats"></div>
+  <div class="card"><h3>Minutes de chant · 14 derniers jours</h3><div class="days" id="pDays"></div></div>
+  <div class="card"><h3>Score moyen par exercice</h3><div class="rbars" id="pAvg"></div></div>
+  <div class="card"><h3>Ma voix</h3><p id="pVoice" style="margin:0"></p><div class="kb" id="pKb"></div><div class="kbl" id="pKbl"></div><button class="btn" id="pTess">Mesurer ma tessiture</button></div>
+  <div class="card"><h3>Historique</h3><ul class="hist" id="pHist"></ul></div>
+  <div class="card"><h3>Réglages</h3>
+    <div class="set">
+      <label>Noms des notes<select id="sNames"><option value="fr">Do, Ré, Mi… (Do3 = do central)</option><option value="en">C, D, E… (C4 = do central)</option></select></label>
+      <label>Type de voix<select id="sVoice"></select></label>
+      <label class="chk"><input type="checkbox" id="sRel"><span>Couper le micro pendant que l’app joue une note (à cocher si la note est muette pendant les exercices)</span></label>
+      <label class="chk"><input type="checkbox" id="sPhones"><span>J’utilise des écouteurs : le piano m’accompagne pendant que je chante</span></label>
+      <label>Sensibilité du micro<select id="sSens"><option value="faible">Faible (pièce bruyante)</option><option value="normale">Normale</option><option value="forte">Forte (voix douce)</option></select></label>
+      <label id="sOutL">Sortie audio<select id="sOut"><option value="">Sortie par défaut du système</option></select></label>
+      <label>Micro<select id="sIn"><option value="">Micro par défaut du système</option></select></label>
+      <p class="desc" id="sDevHint" style="font-size:14px;margin-top:-6px"></p>
+      <button class="btn" id="sDet">Détecter mes appareils audio</button>
+      <label>Son des notes<select id="sTim"><option value="piano">Piano doux</option><option value="flute">Flûte douce</option><option value="brillant">Brillant (petits haut-parleurs)</option></select></label>
+      <label>Volume<select id="sVol"><option value="faible">Faible</option><option value="normal">Normal</option><option value="fort">Fort</option><option value="max">Très fort (haut-parleurs d’ordinateur)</option></select></label>
+      <button class="btn" id="sSound">Tester le son</button>
+      <label>Diapason<select id="sA4"><option value="440">La = 440 Hz</option><option value="442">La = 442 Hz</option></select></label>
+      <button class="btn" id="sTest">Tester le micro</button>
+      <button class="btn ghost" id="sReset">Effacer mes données</button>
+      <p class="desc" style="font-size:13px;text-align:center" id="sVer"></p>
+    </div>
+  </div>
+  <div class="card help"><h3>Installer Vocalise sur l’iPhone</h3>
+    <ol><li>Ouvre l’adresse de l’app dans Safari.</li><li>Touche le bouton Partager, puis « Sur l’écran d’accueil ».</li><li>Lance Vocalise depuis son icône et autorise le micro.</li></ol>
+    <p>Pour entendre les notes, désactive le mode silencieux et monte le volume. Des écouteurs filaires donnent la détection la plus fiable ; coche alors « J’utilise des écouteurs ».</p>
+    <p>Tes progrès sont enregistrés sur ce téléphone, dans l’app installée.</p>
+  </div>
+</section>
+</div>
+
+<style>
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,560px);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:10}
+.tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;font-weight:600;color:var(--mut);min-height:52px;justify-content:center;cursor:pointer;border-radius:12px}
+.tabs button[aria-current=page]{color:var(--acc)}
+</style>
+<nav class="tabs" aria-label="Navigation">
+  <button data-v="home" aria-current="page"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</button>
+  <button data-v="pitch"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Justesse</button>
+  <button data-v="warm"><svg class="i" viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/></svg>Échauffer</button>
+  <button data-v="songs"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Chansons</button>
+  <button data-v="prog"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Progrès</button>
+</nav>
+
+<style>
+#stage{position:fixed;inset:0;background:var(--bg);z-index:30;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.st-in{max-width:560px;margin:0 auto;padding:calc(6px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+.st-h{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:var(--bg);padding:8px 0 10px;z-index:2}
+.ib{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer;flex:none}
+.st-tt{flex:1}.st-tt small{color:var(--mut);font-size:13px;font-weight:600;display:block}.st-tt h2{font-size:21px}
+body.simmed .st-in,body.simmed #app{padding-bottom:200px}
+.ex{display:flex;flex-direction:column;gap:14px}
+.ex-row{display:flex;gap:8px;flex-wrap:wrap}
+.tgt{text-align:center;padding:4px 0}
+.tgt-l{color:var(--mut);font-size:14px;font-weight:600}
+.tgt-n{font:700 clamp(46px,15vw,66px)/1.05 Sora,sans-serif;margin:4px 0;display:flex;justify-content:center;gap:10px;align-items:center;min-height:70px;flex-wrap:wrap}
+.tgt-n.sm{font-size:clamp(24px,7vw,30px)}
+.tgt-s{font-weight:600;min-height:24px}
+.tgt-s[data-s=ok],.mtxt[data-s=ok]{color:var(--ok)}.tgt-s[data-s=bad]{color:var(--acc)}
+.dot{width:20px;height:20px;border-radius:50%;background:var(--seg);display:inline-block}
+.dot.ok{background:var(--ok)}.dot.bad{background:var(--acc)}
+.rollw{position:relative;border-radius:var(--r);background:var(--card);border:1px solid var(--line);overflow:hidden}
+.roll{display:block;width:100%;height:250px}.roll.tall{height:330px}
+.veil{position:absolute;inset:0;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:16px}
+.veil b{font:700 22px Sora,sans-serif}.veil span{color:var(--mut)}
+.pulse{width:74px;height:74px;border-radius:50%;background:var(--acc);animation:pu 1.2s ease-in-out infinite}
+@keyframes pu{50%{transform:scale(.78);opacity:.55}}
+.msc{position:relative;height:16px;border-radius:999px;background:var(--lil)}
+.mz{position:absolute;left:50%;top:0;bottom:0;transform:translateX(-50%);background:var(--ok);opacity:.32;border-radius:999px}
+.mn{position:absolute;top:-7px;width:8px;height:30px;border-radius:4px;left:50%;transform:translateX(-50%);background:var(--mut);transition:left .07s linear}
+.mn[data-s=ok]{background:var(--ok)}.mn[data-s=mid]{background:var(--amb)}.mn[data-s=bad]{background:var(--acc)}.mn.off{opacity:.2}
+.mlab{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:8px}
+.mtxt{text-align:center;font-weight:600;margin:0;min-height:24px}
+.hold{height:8px;border-radius:99px;background:var(--lil);overflow:hidden}
+.hold i{display:block;height:100%;width:0;background:var(--ok);transition:width .1s}
+.ex-act{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.ex-act .btn{flex:1 1 140px}
+.desc{color:var(--mut);font-size:15px;margin:0}
+.res{text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 0 4px}
+.res h3{font-size:24px}.res p{margin:0;max-width:34em}
+.ring{width:150px;height:150px;border-radius:50%;background:conic-gradient(var(--ok) calc(var(--p)*1%),var(--lil) 0);display:grid;place-items:center;position:relative}
+.ring::before{content:"";position:absolute;inset:14px;border-radius:50%;background:var(--bg)}
+.ring div{position:relative;display:flex;align-items:baseline;gap:2px}.ring b{font:700 46px Sora,sans-serif}.ring span{color:var(--mut);font-weight:600}
+.hl-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hl-btns .btn{min-height:84px;font-size:18px;border-radius:20px}
+.bwrap{display:grid;place-items:center;height:300px;position:relative}
+.bcirc{width:250px;height:250px;border-radius:50%;background:var(--lil);border:3px solid var(--segon);transform:scale(.55);transition:transform .12s linear}
+.btx{position:absolute;text-align:center;display:grid;gap:4px}.btx b{font:700 22px Sora,sans-serif}.btx span{font:700 34px Sora,sans-serif;color:var(--plumt)}
+.lyr{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;max-height:124px;overflow-y:auto;font-size:19px;line-height:1.65}
+.lyr p{margin:0}.lyr span{border-radius:5px}
+.lyr span.on{background:var(--acc);color:#fff;box-shadow:0 0 0 2px var(--acc)}.lyr span.ok{color:var(--ok)}.lyr span.mid{color:var(--amb)}.lyr span.bad{color:var(--acc);text-decoration:underline wavy;text-underline-offset:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:space-between;align-items:center}
+.cg{display:flex;gap:8px;align-items:center}.cg>span{color:var(--mut);font-size:14px;font-weight:600}.cg b{min-width:2.2em;text-align:center}
+.cg .btn{padding:8px 14px}.cg .btn[aria-pressed=true]{background:var(--plum);border-color:var(--plum);color:#fff}
+</style>
+<div id="stage" hidden>
+  <div class="st-in">
+    <header class="st-h">
+      <button class="ib" id="stX" aria-label="Fermer"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="st-tt"><small id="stStep"></small><h2 id="stTitle"></h2></div>
+      <button class="btn ghost" id="stSkip" hidden>Passer</button>
+    </header>
+    <div id="stBody"></div>
+  </div>
+</div>
+
+<style>
+#sim{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(100%,560px);z-index:40;padding:0 10px calc(10px + env(safe-area-inset-bottom))}
+.sim-in{background:var(--plum);color:#fff;border-radius:18px;padding:12px 14px;display:grid;gap:8px;box-shadow:0 -6px 24px rgba(0,0,0,.25)}
+.sim-t{display:flex;justify-content:space-between;font-size:14px}.sim-t span{opacity:.8}
+.sim-in input{width:100%;accent-color:var(--acc);height:30px}
+.sim-in .btn[aria-pressed=true]{background:var(--ok);border-color:var(--ok)}
+#modal{position:fixed;inset:0;background:rgba(10,4,20,.55);z-index:50;display:grid;place-items:center;padding:16px}
+.mbox{background:var(--card);border-radius:22px;padding:22px;max-width:440px;width:100%;display:grid;gap:12px}
+.mbody h3{font-size:22px;margin-bottom:8px}.mbody p{margin:6px 0;color:var(--mut)}
+.mbtns{display:grid;gap:8px}
+#upd{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));width:min(94vw,520px);z-index:55;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.2);font-weight:600;font-size:15px}
+#upd span{flex:1}
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:600;z-index:60;max-width:90vw;text-align:center}
+</style>
+<div id="sim" hidden><div class="sim-in">
+  <div class="sim-t"><b>Voix simulée</b><span id="simN">—</span></div>
+  <input type="range" id="simR" min="40" max="86" step="0.02" value="66" aria-label="Hauteur de la voix simulée">
+  <button class="btn pri" id="simB" aria-pressed="false">Chanter : non</button>
+</div></div>
+<div id="modal" hidden><div class="mbox" role="dialog" aria-modal="true"><div class="mbody"></div><div class="mbtns"></div></div></div>
+<div id="toast" hidden></div>
+<div id="upd" hidden><span>Une nouvelle version de Vocalise est disponible.</span><button class="btn pri" id="updB">Mettre à jour</button></div>
+
+<script>
+{
+/* Version de l'app : à augmenter à chaque mise en ligne (ex. 1.0.1) pour que les téléphones proposent la mise à jour. */
+const APP_VERSION='1.0.0';
+/* ---------- utilitaires ---------- */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const now=()=>performance.now()/1000;
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>dkey(new Date());
+const doy=()=>{const d=new Date();return Math.floor((d-new Date(d.getFullYear(),0,0))/864e5)};
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const median=a=>{const b=[...a].sort((x,y)=>x-y);return b.length?b[b.length>>1]:0};
+const fr1=x=>x.toFixed(1).replace('.',',');
+const signC=c=>(c>0.5?'+':c<-0.5?'−':'')+Math.abs(Math.round(c))+' ¢';
+
+/* ---------- données ---------- */
+const VOICES={soprano:{n:'Soprano',lo:62,hi:79},mezzo:{n:'Mezzo-soprano',lo:59,hi:76},alto:{n:'Alto',lo:55,hi:72},tenor:{n:'Ténor',lo:50,hi:67},baryton:{n:'Baryton',lo:47,hi:64},basse:{n:'Basse',lo:43,hi:60}};
+const LV={debutante:{n:'Débutante',tol:50,hold:0.8},inter:{n:'Intermédiaire',tol:30,hold:1.0},avancee:{n:'Avancée',tol:15,hold:1.2}};
+const NAT=[0,2,4,5,7,9,11];
+const NFR=['Do','Do♯','Ré','Mi♭','Mi','Fa','Fa♯','Sol','Sol♯','La','Si♭','Si'],NEN=['C','C♯','D','E♭','E','F','F♯','G','G♯','A','B♭','B'];
+const KEYS=['Do','Ré♭','Ré','Mi♭','Mi','Fa','Fa♯','Sol','La♭','La','Si♭','Si'];
+const TH={faible:0.02,normale:0.009,forte:0.004};
+const IC={
+ visuel:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+ oreille:'<path d="M6 9a6 6 0 1 1 12 0c0 4-4 5-4 9a3 3 0 0 1-6 0"/><path d="M9 9a3 3 0 1 1 6 0"/>',
+ tenue:'<path d="M3 12h18M3 7v10M21 7v10"/>',
+ echo:'<path d="M3 15l4-6 4 4 4-7 5 9"/>',
+ intervalle:'<path d="M4 18h5v-6h6V6h5"/>',
+ haut:'<path d="M8 4v16M8 4L4 8M8 4l4 4M16 20V4M16 20l-4-4M16 20l4-4"/>',
+ miroir:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+ warm:'<path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/>',
+ song:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'
+};
+const MODES=[
+ {id:'visuel',n:'Visuel',d:'Tu entends la note, tu la chantes et tu vois en direct si tu es trop haute ou trop basse.'},
+ {id:'oreille',n:'À l’oreille',d:'Le même exercice, écran masqué : tu découvres ta courbe seulement après. Le vrai test !'},
+ {id:'tenue',n:'Note tenue',d:'Tiens la note 6 secondes, bien droite. Pour la stabilité et le souffle.'},
+ {id:'echo',n:'Écho',d:'Écoute une petite mélodie de 3 à 5 notes et rechante-la de mémoire.'},
+ {id:'intervalle',n:'Intervalles',d:'Une note de départ et un intervalle (tierce, quinte…) : trouve la note d’arrivée sans l’entendre.'},
+ {id:'haut',n:'Plus haut, plus bas ?',d:'Entraîne l’oreille sans chanter : la deuxième note est-elle plus aiguë ou plus grave ?'},
+ {id:'miroir',n:'Miroir libre',d:'Chante ce que tu veux et regarde ta note s’afficher en temps réel.'}
+];
+const IVS=[[4,'la tierce majeure'],[7,'la quinte'],[12,'l’octave'],[2,'la seconde majeure'],[5,'la quarte'],[3,'la tierce mineure'],[9,'la sixte majeure'],[1,'la seconde mineure'],[6,'le triton'],[8,'la sixte mineure'],[10,'la septième mineure']];
+const WARM=[
+ {id:'souffle',n:'Respiration 4-4-6',type:'breath',dur:'1 min',d:'Inspire 4 s par le nez en gonflant le ventre, bloque 4 s sans serrer la gorge, puis expire 6 s sur un « sss » régulier. Calme le trac et prépare le soutien.'},
+ {id:'brrr',n:'Lèvres qui vibrent',syl:'brrr',bpm:120,d:'Laisse vibrer les lèvres comme un petit moteur, sur une gamme de 5 notes. Détend le visage et relie le souffle à la voix.',P:[[0,1],[2,1],[4,1],[5,1],[7,1],[5,1],[4,1],[2,1],[0,2]]},
+ {id:'sirene',n:'Sirène sur « ou »',syl:'ou',bpm:60,d:'Glisse sans à-coups du grave vers l’aigu puis redescends, comme une sirène douce. Assouplit le passage entre les registres.',P:[[0,3,9],[9,3,0]]},
+ {id:'mmm',n:'Bouche fermée',syl:'mmm',bpm:100,d:'Fredonne lèvres jointes, dents desserrées. Cherche la vibration dans le nez et les pommettes (le « masque »).',P:[[0,1],[2,1],[4,1],[2,1],[0,2]]},
+ {id:'mime',n:'Mi-mé-ma-mo-mu',syls:['mi','mé','ma','mo','mu'],bpm:100,d:'Descente de 5 notes en articulant chaque voyelle, la mâchoire détendue. Égalise les voyelles.',P:[[7,1],[5,1],[4,1],[2,1],[0,2]]},
+ {id:'nya',n:'Nya-nya-nya',syl:'nya',bpm:110,d:'Arpège brillant, un peu nasal : idéal pour placer la voix vers l’avant et gagner en clarté.',P:[[0,1],[4,1],[7,1],[4,1],[0,2]]},
+ {id:'ha',n:'« Ha ! » piqués',syl:'ha',bpm:100,stac:true,adv:true,d:'Notes courtes et détachées, un petit coup de ventre sur chaque « ha ». Travaille le soutien et la précision de l’attaque.',P:[[0,.5],[4,.5],[7,.5],[12,.5],[7,.5],[4,.5],[0,1]]},
+ {id:'gamme',n:'Gamme liée sur « a »',syl:'a',bpm:120,d:'La gamme complète, montée et descente liées sur une voyelle ouverte. Pour le legato et la justesse des demi-tons.',P:[[0,1],[2,1],[4,1],[5,1],[7,1],[9,1],[11,1],[12,1],[11,1],[9,1],[7,1],[5,1],[4,1],[2,1],[0,2]]}
+];
+/* Mélodies en Do (0 = do central), [demi-tons, temps, syllabe] — « ~ » colle la syllabe suivante */
+const SONGS=[
+ {id:'lune',n:'Au clair de la lune',lv:'Facile',bpm:92,info:'Chanson traditionnelle du XVIIIᵉ siècle. Petits intervalles : idéale pour débuter.',L:[
+  [[0,1,'Au'],[0,1,'clair'],[0,1,'de'],[2,1,'la'],[4,2,'lu~'],[2,2,'ne,']],
+  [[0,1,'mon'],[4,1,'a~'],[2,1,'mi'],[2,1,'Pier~'],[0,4,'rot,']],
+  [[0,1,'Prê~'],[0,1,'te-~'],[0,1,'moi'],[2,1,'ta'],[4,2,'plu~'],[2,2,'me']],
+  [[0,1,'pour'],[4,1,'é~'],[2,1,'crire'],[2,1,'un'],[0,4,'mot.']],
+  [[2,1,'Ma'],[2,1,'chan~'],[2,1,'del~'],[2,1,'l’est'],[-3,2,'mor~'],[-3,2,'te,']],
+  [[2,1,'je'],[0,1,'n’ai'],[-1,1,'plus'],[-3,1,'de'],[-5,4,'feu.']],
+  [[0,1,'Ou~'],[0,1,'vre-~'],[0,1,'moi'],[2,1,'ta'],[4,2,'por~'],[2,2,'te']],
+  [[0,1,'pour'],[4,1,'l’a~'],[2,1,'mour'],[2,1,'de'],[0,4,'Dieu.']]]},
+ {id:'jacques',n:'Frère Jacques',lv:'Facile',bpm:104,info:'Comptine traditionnelle. Attention au « ding, daing, dong » qui descend d’une quarte puis remonte.',L:[
+  [[0,1,'Frè~'],[2,1,'re'],[4,1,'Jac~'],[0,1,'ques,'],[0,1,'frè~'],[2,1,'re'],[4,1,'Jac~'],[0,1,'ques,']],
+  [[4,1,'dor~'],[5,1,'mez-~'],[7,2,'vous ?'],[4,1,'dor~'],[5,1,'mez-~'],[7,2,'vous ?']],
+  [[7,.5,'Son~'],[9,.5,'nez'],[7,.5,'les'],[5,.5,'ma~'],[4,1,'ti~'],[0,1,'nes,'],[7,.5,'son~'],[9,.5,'nez'],[7,.5,'les'],[5,.5,'ma~'],[4,1,'ti~'],[0,1,'nes,']],
+  [[0,1,'ding,'],[-5,1,'daing,'],[0,2,'dong !'],[0,1,'ding,'],[-5,1,'daing,'],[0,2,'dong !']]]},
+ {id:'maman',n:'Ah ! vous dirai-je, maman',lv:'Facile',bpm:96,info:'Air populaire du XVIIIᵉ siècle, celui des variations de Mozart. Le saut de quinte du début est un excellent exercice de justesse.',L:[
+  [[0,1,'Ah !'],[0,1,'vous'],[7,1,'di~'],[7,1,'rai-~'],[9,1,'je,'],[9,1,'ma~'],[7,2,'man,']],
+  [[5,1,'ce'],[5,1,'qui'],[4,1,'cau~'],[4,1,'se'],[2,1,'mon'],[2,1,'tour~'],[0,2,'ment ?']],
+  [[7,1,'Pa~'],[7,1,'pa'],[5,1,'veut'],[5,1,'que'],[4,1,'je'],[4,1,'rai~'],[2,2,'sonne']],
+  [[7,1,'comm’'],[7,1,'u~'],[5,1,'ne'],[5,1,'gran~'],[4,1,'de'],[4,1,'per~'],[2,2,'sonne.']],
+  [[0,1,'Moi,'],[0,1,'je'],[7,1,'dis'],[7,1,'que'],[9,1,'les'],[9,1,'bon~'],[7,2,'bons']],
+  [[5,1,'va~'],[5,1,'lent'],[4,1,'mieux'],[4,1,'que'],[2,1,'la'],[2,1,'rai~'],[0,2,'son.']]]},
+ {id:'alouette',n:'Alouette (refrain)',lv:'Moyen',bpm:100,info:'Chanson traditionnelle. Rythme vif et petites notes rapides : reste bien précise sur chaque syllabe.',L:[
+  [[0,.75,'A~'],[2,.25,'lou~'],[4,1,'et~'],[4,1,'te,']],
+  [[2,.5,'gen~'],[0,.5,'til~'],[2,.5,'l’a~'],[4,.5,'lou~'],[0,1,'et~'],[-5,1,'te,']],
+  [[0,.75,'A~'],[2,.25,'lou~'],[4,1,'et~'],[4,1,'te,']],
+  [[2,.5,'je'],[0,.5,'te'],[2,.5,'plu~'],[4,.5,'me~'],[0,2,'rai.']]]},
+ {id:'joie',n:'Hymne à la joie',lv:'Moyen',bpm:100,info:'Mélodie de Beethoven (1824), chantée sur « la ». Longues phrases liées : parfait pour le souffle et le legato.',L:[
+  [[4,1,'la'],[4,1,'la'],[5,1,'la'],[7,1,'la'],[7,1,'la'],[5,1,'la'],[4,1,'la'],[2,1,'la']],
+  [[0,1,'la'],[0,1,'la'],[2,1,'la'],[4,1,'la'],[4,1.5,'la'],[2,.5,'la'],[2,2,'la']],
+  [[4,1,'la'],[4,1,'la'],[5,1,'la'],[7,1,'la'],[7,1,'la'],[5,1,'la'],[4,1,'la'],[2,1,'la']],
+  [[0,1,'la'],[0,1,'la'],[2,1,'la'],[4,1,'la'],[2,1.5,'la'],[0,.5,'la'],[0,2,'la']]]}
+];
+const TIPS=['Tiens-toi droite, pieds ancrés, épaules relâchées : un corps aligné laisse passer le souffle.','Respire par le ventre : à l’inspiration, c’est la taille qui s’élargit, pas les épaules qui montent.','Bois de l’eau à température ambiante, par petites gorgées, avant et pendant la séance.','Mieux vaut 10 minutes par jour qu’une heure le dimanche : la régularité fait la justesse.','Si tu chantes souvent trop bas, « pense » la note plus haut avant de l’attaquer et garde le souffle actif jusqu’au bout.','Dans les aigus, n’ouvre pas plus fort : ouvre plus grand, mâchoire relâchée, et laisse le son monter derrière le nez.','Une gêne ou une douleur à la gorge ? Arrête-toi. Une voix enrouée plus de deux semaines mérite l’avis d’un ORL.','Avant de chanter une note, entends-la dans ta tête : c’est la moitié du travail de justesse.','Avec des écouteurs, le piano peut t’accompagner pendant que tu chantes sans gêner la détection (à activer dans Progrès › Réglages).','Souris légèrement en chantant : le voile du palais se soulève et le son devient plus clair.'];
+
+/* ---------- stockage ---------- */
+const KEY='vocalise.v1';
+const DEF={settings:{timbre:'piano',release:false,outId:'',inId:'',vol:'normal',names:'fr',voice:'mezzo',lo:59,hi:76,measured:false,phones:false,sens:'normale',a4:440,level:'debutante'},hist:[],days:{}};
+function load(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}const d=JSON.parse(JSON.stringify(DEF));if(!s||typeof s!=='object')return d;return{settings:{...d.settings,...(s.settings||{})},hist:Array.isArray(s.hist)?s.hist:[],days:s.days&&typeof s.days==='object'?s.days:{}}}
+let S=load();
+/* Sur ordinateur, certains pilotes coupent les haut-parleurs tant que le micro est ouvert : on ferme le micro pendant les notes jouées. */
+if(!S.settings.relV){S.settings.relV=1;try{if(!matchMedia('(pointer:coarse)').matches)S.settings.release=true}catch(e){}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const st=()=>S.settings;
+function record(k,t,s,x={}){S.hist.push({d:Date.now(),k,t,s:s==null?null:Math.round(s),...x});if(S.hist.length>300)S.hist.splice(0,S.hist.length-300);save()}
+
+/* ---------- notes ---------- */
+const nn=(m,oct=true)=>{m=Math.round(m);const f=st().names==='fr',n=(f?NFR:NEN)[((m%12)+12)%12];return oct?n+(Math.floor(m/12)-(f?2:1)):n};
+const mf=m=>(+st().a4)*2**((m-69)/12);
+const fm=f=>69+12*Math.log2(f/(+st().a4));
+
+/* ---------- audio ---------- */
+let AC=null,master=null,bus=null,gateUntil=0;
+const VOL={faible:.5,normal:1,fort:1.6,max:2.4};
+function graph(){const cp=AC.createDynamicsCompressor();cp.threshold.value=-10;cp.knee.value=6;cp.ratio.value=8;cp.attack.value=.003;cp.release.value=.2;master=AC.createGain();master.gain.value=VOL[st().vol]||1;master.connect(cp);cp.connect(AC.destination);bus=AC.createGain();bus.connect(master)}
+function sink(){try{if(AC&&AC.setSinkId)AC.setSinkId(st().outId||'').catch(()=>{})}catch(e){}}
+function ac(){if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();graph();sink()}if(AC.state!=='running')AC.resume().catch(()=>{});return AC}
+/* Rouvre la sortie son sur le périphérique actuel : quand le micro s'ouvre, Windows peut changer de sortie (casque Bluetooth en mode « appel », carte USB…) et l'ancienne devient muette. */
+async function rebind(){
+ if(!AC)return;
+ try{const n=new(window.AudioContext||window.webkitAudioContext)();
+  if(n.state!=='running'){try{await Promise.race([n.resume(),new Promise(r=>setTimeout(r,400))])}catch(e){}}
+  if(n.state!=='running'){n.close();return}
+  const old=AC;AC=n;graph();sink();try{old.close()}catch(e){}
+  if(mic)connectMic(mic);
+ }catch(e){}
+}
+function connectMic(s){const src=AC.createMediaStreamSource(s);an=AC.createAnalyser();an.fftSize=2048;src.connect(an);buf=new Float32Array(an.fftSize)}
+try{navigator.mediaDevices.addEventListener('devicechange',()=>{clearTimeout(window.__dc);window.__dc=setTimeout(rebind,600)})}catch(e){}
+const at=t=>{const c=ac();return Math.max(c.currentTime,c.currentTime+(t-now()))};
+const TIMBRES={piano:[0,1,.42,.2,.1,.05,.025,.012],flute:[0,1,.18,.06,.02],brillant:null};
+let waves={},wavesAC=null;
+function wave(k){if(wavesAC!==AC){waves={};wavesAC=AC}if(!waves[k]){const a=TIMBRES[k];waves[k]=AC.createPeriodicWave(new Float32Array(a.length),Float32Array.from(a))}return waves[k]}
+function tone(m,start,dur,o={}){
+ const c=ac(),k=TIMBRES[st().timbre]!==undefined?st().timbre:'piano',fr=mf(m),vol=(o.vol??.42)*(k==='brillant'?1:1.3);
+ const g=c.createGain(),f=c.createBiquadFilter(),o1=c.createOscillator(),end=start+dur;
+ f.type='lowpass';f.Q.value=.5;o1.frequency.setValueAtTime(fr,start);
+ if(o.to!=null)o1.frequency.exponentialRampToValueAtTime(mf(o.to),end);
+ o1.connect(f);f.connect(g);g.connect(bus);const osc=[o1];
+ g.gain.setValueAtTime(.0001,start);
+ if(k==='brillant'){
+  const o2=c.createOscillator(),g2=c.createGain();o1.type='sawtooth';o2.type='triangle';g2.gain.value=.35;f.frequency.value=Math.min(5000,fr*7);
+  o2.frequency.setValueAtTime(fr*2,start);if(o.to!=null)o2.frequency.exponentialRampToValueAtTime(mf(o.to)*2,end);o2.connect(g2);g2.connect(f);osc.push(o2);
+  const sus=Math.max(.001,o.sustain?vol*.7:vol*.4);g.gain.linearRampToValueAtTime(vol,start+.012);g.gain.exponentialRampToValueAtTime(sus,start+Math.min(.3,dur*.6));g.gain.setValueAtTime(sus,end);
+ }else if(k==='piano'){
+  /* piano doux : attaque nette mais filtrée, le son s'arrondit en se prolongeant */
+  o1.setPeriodicWave(wave('piano'));f.frequency.setValueAtTime(Math.min(4500,fr*5),start);f.frequency.exponentialRampToValueAtTime(Math.max(500,fr*2.2),start+Math.min(dur,.9)+.01);
+  const sus=vol*(o.sustain?.5:.32);g.gain.linearRampToValueAtTime(vol,start+.01);g.gain.exponentialRampToValueAtTime(sus,start+Math.min(.45,dur*.7));g.gain.setValueAtTime(sus,end);
+ }else{
+  /* flûte douce : attaque progressive, son rond et tenu */
+  o1.setPeriodicWave(wave('flute'));f.frequency.value=Math.min(3500,fr*3.5);
+  const lfo=c.createOscillator(),lg=c.createGain();lfo.frequency.value=5;lg.gain.value=fr*.003;lfo.connect(lg);lg.connect(o1.frequency);osc.push(lfo);
+  g.gain.linearRampToValueAtTime(vol*.9,start+Math.min(.06,dur*.3));g.gain.setValueAtTime(vol*.9,end);
+ }
+ g.gain.exponentialRampToValueAtTime(.0001,end+.22);
+ osc.forEach(x=>{x.start(start);x.stop(end+.3)});
+}
+function click(start,acc){const c=ac(),o=c.createOscillator(),g=c.createGain();o.frequency.value=acc?1600:1100;g.gain.setValueAtTime(.0001,start);g.gain.exponentialRampToValueAtTime(.25,start+.003);g.gain.exponentialRampToValueAtTime(.0001,start+.06);o.connect(g);g.connect(bus);o.start(start);o.stop(start+.08)}
+let reopenT=0,micWanted=false;
+function gate(tEnd){if(st().phones)return;gateUntil=Math.max(gateUntil,tEnd+.25);
+ if(st().release&&micWanted){if(mic){mic.getTracks().forEach(t=>t.stop());mic=null;an=null}clearTimeout(reopenT);reopenT=setTimeout(()=>{if(R&&micWanted&&!mic)startMic(true)},Math.max(0,(tEnd-now())*1000+60))}}
+function playNotes(list,o={}){let t=now()+(st().release&&mic&&!st().phones?.45:.12);for(const n of list){tone(n.m,at(t),n.d,{sustain:true,vol:o.vol});t+=n.d+(o.gap??.12)}gate(t);return t}
+function stopAll(){gateUntil=0;if(!AC)return;const old=bus;try{old.gain.cancelScheduledValues(AC.currentTime);old.gain.setValueAtTime(0,AC.currentTime)}catch(e){}setTimeout(()=>{try{old.disconnect()}catch(e){}},300);bus=AC.createGain();bus.connect(master)}
+
+/* ---------- micro et détection de hauteur (YIN) ---------- */
+let mic=null,an=null,buf=null,yb=null;const sim={on:false,active:false,m:66};
+async function startMic(reopen){
+ if(an)return true;
+ try{const c=ac();const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,...(st().inId?{deviceId:{ideal:st().inId}}:{})}});
+  mic=s;micWanted=true;if(!reopen)await rebind();connectMic(s);return true}
+ catch(e){return false}
+}
+function stopMic(){micWanted=false;clearTimeout(reopenT);if(mic){mic.getTracks().forEach(t=>t.stop());mic=null;an=null}}
+function ensureInput(){return new Promise(res=>{
+ if(sim.on||an)return res(true);
+ startMic().then(ok=>{if(ok)return res(true);
+  const b=[{t:'Réessayer',f:()=>ensureInput().then(res)},{t:'Fermer',f:()=>res(false)}];if(location.hash==='#demo')b.splice(1,0,{t:'Voix simulée (démo)',f:()=>{enableSim();res(true)}});
+  modal(`<h3>Micro non autorisé</h3><p>Vocalise a besoin du micro pour entendre ta voix.</p><p>Sur iPhone : dans Safari, touche « aA » dans la barre d’adresse › Réglages du site web › Micro › Autoriser. Ou bien Réglages › Safari › Micro.</p><p>Sur ordinateur : clique sur l’icône à gauche de l’adresse et autorise le micro.</p>`,b)})})}
+function detect(){
+ if(sim.on)return sim.active?sim.m+(Math.random()-.5)*.08:null;
+ if(!an)return null;
+ an.getFloatTimeDomainData(buf);
+ let r=0;for(let i=0;i<buf.length;i++)r+=buf[i]*buf[i];r=Math.sqrt(r/buf.length);
+ if(r<TH[st().sens])return null;
+ const sr=AC.sampleRate,W=1024,tmin=Math.floor(sr/1100),tmax=Math.min(W-1,Math.floor(sr/70));
+ if(!yb||yb.length!==tmax+2)yb=new Float32Array(tmax+2);
+ for(let t=1;t<=tmax+1&&t<W;t++){let s=0;for(let i=0;i<W;i++){const d=buf[i]-buf[i+t];s+=d*d}yb[t]=s}
+ yb[0]=1;let run=0;
+ for(let t=1;t<=tmax;t++){run+=yb[t];yb[t]=run?yb[t]*t/run:1}
+ let tau=-1;
+ for(let t=tmin;t<tmax;t++){if(yb[t]<.15){while(t+1<tmax&&yb[t+1]<yb[t])t++;tau=t;break}}
+ if(tau<1)return null;
+ const a=yb[tau-1],b=yb[tau],c=yb[tau+1],den=a+c-2*b,sh=den?(a-c)/(2*den):0;
+ return fm(sr/(tau+clamp(sh,-1,1)));
+}
+const rh=[];let lastDet=0,lastP=null;
+function pitch(){const t=now();if(t-lastDet<.024)return lastP;lastDet=t;lastP=pitch1();return lastP}
+function pitch1(){const r=detect();rh.push(r);if(rh.length>5)rh.shift();if(r==null)return null;return median(rh.filter(x=>x!=null))}
+
+/* ---------- couleurs pour les canvas ---------- */
+let C={};
+function readC(){const s=getComputedStyle(document.documentElement),g=k=>s.getPropertyValue(k).trim();C={ink:g('--ink'),mut:g('--mut'),line:g('--line'),lil:g('--lil'),acc:g('--acc'),ok:g('--ok'),amb:g('--amb'),seg:g('--seg'),segon:g('--segon'),card:g('--card')}}
+readC();
+new MutationObserver(readC).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readC)}catch(e){}
+
+/* ---------- portée défilante ---------- */
+class Roll{
+ constructor(cv){this.cv=cv;this.c=cv.getContext('2d');this.segs=[];this.trace=[];this.lo=55;this.hi=72;this.win=5;this.ph=.8;this.tol=30;this.target=null;this.ref=null;this.freeze=null;this.devAt=null;this.near=false;this.playhead=false;this.w=0;this.h=0;this.dead=false;
+  this.ro=new ResizeObserver(()=>this.fit());this.ro.observe(cv);this.fit()}
+ kill(){this.ro.disconnect();this.dead=true}
+ fit(){const r=this.cv.getBoundingClientRect(),d=Math.min(2.5,devicePixelRatio||1);if(!r.width)return;this.w=r.width;this.h=r.height;this.cv.width=Math.round(r.width*d);this.cv.height=Math.round(r.height*d);this.c.setTransform(d,0,0,d,0,0)}
+ y(m){return this.h-16-(m-this.lo)/(this.hi-this.lo)*(this.h-32)}
+ yc(m){return clamp(this.y(m),6,this.h-6)}
+ x(t,T){return this.w*this.ph+(t-T)*this.w/this.win}
+ dev(p){if(this.devAt)return this.devAt(p);if(this.target!=null)return(p.m-this.target)*100;if(this.near)return(p.m-Math.round(p.m))*100;return null}
+ col(d){if(d==null)return C.segon;const a=Math.abs(d);return a<=this.tol?C.ok:a<=this.tol*2.5?C.amb:C.acc}
+ draw(T){
+  if(this.dead||!this.w)return;if(this.freeze!=null)T=this.freeze;
+  const c=this.c,w=this.w,h=this.h,sh=(h-32)/(this.hi-this.lo);
+  c.clearRect(0,0,w,h);c.textBaseline='middle';c.font='600 11px Inter,system-ui,sans-serif';
+  for(let m=Math.ceil(this.lo);m<=Math.floor(this.hi);m++){
+   const y=this.y(m),pcl=((m%12)+12)%12,nat=NAT.includes(pcl);
+   if(!nat){c.fillStyle=C.lil;c.globalAlpha=.55;c.fillRect(0,y-sh/2,w,sh);c.globalAlpha=1}
+   else{c.strokeStyle=C.line;c.lineWidth=pcl===0?1.6:1;c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke();
+    if(sh>=8||pcl===0){c.fillStyle=C.mut;c.fillText(nn(m,pcl===0||sh>=11),6,y-Math.min(8,sh*.4))}}
+  }
+  if(this.target!=null){const y1=this.y(this.target+this.tol/100),y2=this.y(this.target-this.tol/100);c.fillStyle=C.ok;c.globalAlpha=.16;c.fillRect(0,y1,w,y2-y1);c.globalAlpha=1;c.strokeStyle=C.ok;c.lineWidth=2;c.setLineDash([7,6]);c.beginPath();c.moveTo(0,this.y(this.target));c.lineTo(w,this.y(this.target));c.stroke();c.setLineDash([])}
+  if(this.ref!=null){const y=this.y(this.ref);c.strokeStyle=C.mut;c.lineWidth=1.5;c.setLineDash([3,5]);c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke();c.setLineDash([]);c.fillStyle=C.mut;c.textAlign='right';c.fillText('départ',w-8,y-9);c.textAlign='left'}
+  for(const s of this.segs){
+   const x0=this.x(s.t0,T),x1=this.x(s.t1,T);if(x1<0||x0>w)continue;
+   const on=T>=s.t0&&T<s.t1,fill=s.st==='ok'?C.ok:s.st==='mid'?C.amb:s.st==='bad'?C.acc:on?C.segon:C.seg;
+   c.globalAlpha=s.ghost?.45:1;
+   if(s.m2!=null){c.strokeStyle=fill;c.lineWidth=Math.max(7,Math.min(sh*.7,20));c.lineCap='round';c.beginPath();c.moveTo(x0+4,this.y(s.m));c.lineTo(x1-4,this.y(s.m2));c.stroke()}
+   else{const hh=Math.max(8,Math.min(sh*.72,22)),y=this.y(s.m),ww=Math.max(4,x1-x0-3),r=Math.min(hh/2,ww/2);c.fillStyle=fill;c.beginPath();c.moveTo(x0+1+r,y-hh/2);c.arcTo(x0+1+ww,y-hh/2,x0+1+ww,y+hh/2,r);c.arcTo(x0+1+ww,y+hh/2,x0+1,y+hh/2,r);c.arcTo(x0+1,y+hh/2,x0+1,y-hh/2,r);c.arcTo(x0+1,y-hh/2,x0+1+ww,y-hh/2,r);c.closePath();c.fill();
+    if(s.syl&&x1-x0>16){c.fillStyle=C.ink;c.font='600 12px Inter,system-ui,sans-serif';c.fillText(s.syl.replace('~',''),x0+2,y-hh/2-9)}}
+   c.globalAlpha=1;
+  }
+  if(this.playhead){c.strokeStyle=C.ink;c.globalAlpha=.3;c.lineWidth=2;c.beginPath();c.moveTo(w*this.ph,0);c.lineTo(w*this.ph,h);c.stroke();c.globalAlpha=1}
+  c.lineWidth=4;c.lineCap='round';c.lineJoin='round';
+  const tmin=T-this.win*this.ph-.3;let prev=null;
+  for(const p of this.trace){
+   if(p.t<tmin){prev=p;continue}if(p.t>T+.02)break;
+   if(p.m!=null&&prev&&prev.m!=null&&p.t-prev.t<.15){c.strokeStyle=this.col(this.dev(p));c.beginPath();c.moveTo(this.x(prev.t,T),this.yc(prev.m));c.lineTo(this.x(p.t,T),this.yc(p.m));c.stroke()}
+   prev=p;
+  }
+  const L=this.trace[this.trace.length-1];
+  if(L&&L.m!=null&&this.freeze==null&&T-L.t<.2){const x=this.x(L.t,T),y=this.yc(L.m);c.fillStyle=this.col(this.dev(L));c.beginPath();c.arc(x,y,8,0,7);c.fill();c.strokeStyle=C.card;c.lineWidth=2.5;c.stroke();
+   c.font='700 13px Inter,system-ui,sans-serif';const lb=nn(L.m),tw=c.measureText(lb).width;c.fillStyle=C.ink;c.fillText(lb,x-tw-14,y<24?y+18:y-16)}
+ }
+}
+
+/* ---------- interface commune ---------- */
+let R=null,flow=null,tS=0;
+function modal(html,btns){const m=$('#modal');m.querySelector('.mbody').innerHTML=html;const f=m.querySelector('.mbtns');f.innerHTML='';btns.forEach((b,i)=>{const e=document.createElement('button');e.className='btn'+(i===0?' pri':' ghost');e.textContent=b.t;e.onclick=()=>{m.hidden=true;b.f&&b.f()};f.appendChild(e)});m.hidden=false;f.firstChild&&f.firstChild.focus()}
+let toastT=0;function toast(s){const t=$('#toast');t.textContent=s;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
+function enableSim(){sim.on=true;$('#sim').hidden=false;document.body.classList.add('simmed');const r=$('#simR');r.value=(st().lo+st().hi)/2;sim.m=+r.value;$('#simN').textContent=nn(sim.m)}
+function stage(title){$('#stage').hidden=false;$('#sim').hidden=!sim.on;document.body.style.overflow='hidden';$('#stTitle').textContent=title;$('#stStep').textContent=flow?`${flow.name} · étape ${flow.i+1} / ${flow.steps.length}`:'';$('#stSkip').hidden=!flow;$('#stBody').innerHTML='';$('#stage').scrollTop=0;if(!tS)tS=now()}
+function endRunner(){if(R&&R.stop)R.stop();R=null;stopAll()}
+function logTime(){if(tS){const m=(now()-tS)/60;if(m>.05){S.days[today()]=(S.days[today()]||0)+m;save()}tS=0}}
+function closeStage(){endRunner();stopMic();logTime();flow=null;$('#stage').hidden=true;$('#sim').hidden=true;setTimeout(showUpd,800);document.body.style.overflow='';renderAll()}
+function nextFlow(){endRunner();flow.i++;runFlowStep()}
+function runFlowStep(){const s=flow.steps[flow.i];if(!s){const n=flow.name;closeStage();toast(n+' terminée. Bravo !');return}
+ if(s.k==='warm')runWarm(WARM.find(w=>w.id===s.id));else if(s.k==='pitch')runPitch(s.id);else runSong(SONGS.find(x=>x.id===s.id))}
+function startFlow(name,steps){endRunner();flow={name,steps,i:0};runFlowStep()}
+function endBtns(again){const d=document.createElement('div');d.className='ex-act';d.innerHTML='<button class="btn" id="eAgain">Recommencer</button>'+(flow?'<button class="btn pri" id="eNext">Étape suivante</button>':'<button class="btn pri" id="eDone">Terminer</button>');$('#stBody').appendChild(d);$('#eAgain').onclick=again;if(flow)$('#eNext').onclick=nextFlow;else $('#eDone').onclick=closeStage}
+function resultHTML(o){return`<div class="res"><div class="ring" style="--p:${o.score}"><div><b>${o.score}</b><span>/100</span></div></div><h3>${esc(o.title)}</h3>${o.lines.filter(Boolean).map(l=>`<p>${esc(l)}</p>`).join('')}${o.bars&&o.bars.length?`<div class="rbars">${o.bars.map(b=>`<div class="rb"><span>${esc(b.l)}</span><i><u style="width:${b.v}%" class="${b.v>=70?'':b.v>=40?'mid':'bad'}"></u></i><em>${b.v}</em></div>`).join('')}</div>`:''}</div>`}
+function biasTxt(b){if(b==null)return'';if(b<-12)return`Tu as tendance à chanter un peu bas (${signC(b)} en moyenne). « Pense » la note plus haut avant de l’attaquer et garde le souffle actif jusqu’au bout.`;if(b>12)return`Tu as tendance à chanter un peu haut (${signC(b)} en moyenne). Relâche la gorge et la mâchoire, et attaque la note sans pousser.`;return`Ton placement est bien centré (${signC(b)} en moyenne). Continue comme ça !`}
+function pickNote(prev){const{lo,hi,level}=st();let c=[];for(let m=lo+1;m<=hi-2;m++){if(level==='debutante'&&!NAT.includes(m%12))continue;if(m!==prev)c.push(m)}if(!c.length)for(let m=lo;m<=hi;m++)c.push(m);return c[Math.floor(Math.random()*c.length)]}
+function motif(len){const{lo,hi,level}=st(),nat=[];for(let m=lo;m<=hi;m++)if(NAT.includes(m%12))nat.push(m);const mx=level==='debutante'?1:level==='inter'?2:4;let i=1+Math.floor(Math.random()*Math.max(1,nat.length-2));const out=[nat[i]];let guard=0;while(out.length<len&&guard++<200){let s=0;while(!s)s=Math.floor(Math.random()*(2*mx+1))-mx;i=clamp(i+s,0,nat.length-1);if(nat[i]!==out[out.length-1])out.push(nat[i])}return out}
+function pickIv(){const{lo,hi,level}=st(),n=level==='debutante'?3:level==='inter'?7:IVS.length,[iv,name]=IVS[Math.floor(Math.random()*n)],dir=level==='avancee'&&Math.random()<.4?-1:1,a=dir>0?lo:lo+iv,b=dir>0?hi-iv:hi,ref=a<=b?a+Math.floor(Math.random()*(b-a+1)):lo;return{iv,ivName:name,dir,ref,target:ref+dir*iv}}
+
+/* ---------- justesse ---------- */
+const SUB={visuel:'À toi ! Chante la note',oreille:'Chante la note…',tenue:'Attaque la note et tiens-la',echo:'À toi : rechante la mélodie',intervalle:'Trouve la note et tiens-la'};
+function runPitch(mode){
+ endRunner();const M=MODES.find(x=>x.id===mode);stage(M.n);
+ if(mode==='haut')return runHaut();
+ if(mode==='miroir')return runMiroir();
+ const L=LV[st().level],tol=L.tol,N=flow?6:8,B=$('#stBody');
+ B.innerHTML=`<div class="ex">
+  <div class="ex-row"><span class="pill" id="xCount">${mode==='echo'?'Mélodie':'Note'} 1 / ${N}</span><span class="pill soft">${L.n} · tolérance ±${tol} ¢</span></div>
+  <div class="tgt"><div class="tgt-l" id="xLab"></div><div class="tgt-n" id="xNote">—</div><div class="tgt-s" id="xSub">Prépare-toi…</div></div>
+  <div class="rollw"><canvas id="roll" class="roll"></canvas><div class="veil" id="xVeil" hidden><div class="pulse"></div><b>Chante !</b><span>Écran masqué : fie-toi à ton oreille.</span></div></div>
+  <div id="xMeter"><div class="msc"><i class="mz" style="width:${tol}%"></i><i class="mn off" id="mN"></i></div><div class="mlab"><span>trop bas</span><span>juste</span><span>trop haut</span></div></div>
+  <p class="mtxt" id="mT">&nbsp;</p>
+  <div class="hold"><i id="xHold"></i></div>
+  <div class="ex-act"><button class="btn" id="xRe">Réécouter</button><button class="btn" id="xHint" hidden>Indice</button><button class="btn ghost" id="xSkip">Passer</button></div>
+ </div>`;
+ const roll=new Roll($('#roll'));roll.win=5;roll.ph=.82;roll.tol=tol;
+ const meter=mode==='visuel'||mode==='tenue';$('#xMeter').hidden=!meter;$('#mT').hidden=!meter;
+ let i=0,tr=null,res=[],prev=null,lastT=now(),dead=false,txtT=0;
+ R={frame,stop(){dead=true;roll.kill()}};
+ $('#xRe').onclick=()=>{if(tr&&tr.phase!=='done')listen()};
+ $('#xHint').onclick=()=>{if(tr&&tr.phase==='sing'){playNotes([{m:tr.target,d:1.2}]);tr.hinted=true}};
+ $('#xSkip').onclick=()=>{if(tr&&tr.phase!=='done')endTrial(false)};
+ ensureInput().then(ok=>{if(dead)return;if(!ok)return closeStage();setTimeout(next,250)});
+ function next(){
+  if(dead)return;if(i>=N)return finish();i++;$('#xCount').textContent=`${mode==='echo'?'Mélodie':'Note'} ${i} / ${N}`;
+  tr={phase:'listen',acc:0,devs:[],onset:null,k:0,found:[],tot:0,inn:0};
+  if(mode==='echo'){tr.seq=motif(st().level==='debutante'?3:st().level==='inter'?4:5);tr.target=tr.seq[0]}
+  else if(mode==='intervalle')Object.assign(tr,pickIv());
+  else tr.target=pickNote(prev);
+  prev=tr.target;roll.trace=[];roll.segs=[];roll.freeze=null;
+  const lab=$('#xLab'),note=$('#xNote');$('#xSub').dataset.s='';$('#xHint').hidden=mode!=='intervalle';$('#xHold').style.width='0%';$('#mT').innerHTML='&nbsp;';$('#mN').classList.add('off');
+  roll.target=null;roll.ref=null;note.classList.toggle('sm',mode==='echo'||mode==='intervalle');
+  if(mode==='echo'){lab.textContent='Mélodie à répéter';note.innerHTML=tr.seq.map((m,j)=>`<i class="dot" data-j="${j}"></i>`).join('');setR(tr.seq)}
+  else if(mode==='intervalle'){lab.textContent=`Note de départ : ${nn(tr.ref)}`;note.textContent=`${cap(tr.ivName)} ${tr.dir>0?'au-dessus ↑':'en dessous ↓'}`;roll.ref=tr.ref;setR([tr.ref,tr.target])}
+  else{lab.textContent=mode==='tenue'?'Tiens cette note 6 secondes':'Note cible';note.textContent=nn(tr.target);roll.target=tr.target;setR([tr.target])}
+  $('#xVeil').hidden=true;listen();
+ }
+ function setR(ms){roll.lo=Math.min(...ms)-5;roll.hi=Math.max(...ms)+5}
+ function listen(){
+  tr.phase='listen';$('#xSub').textContent='Écoute…';$('#xVeil').hidden=true;
+  const list=mode==='echo'?tr.seq.map(m=>({m,d:.6})):mode==='intervalle'?[{m:tr.ref,d:1.4}]:[{m:tr.target,d:1.6}];
+  tr.singAt=playNotes(list,{gap:mode==='echo'?.08:.12})+.05;tr.acc=0;
+ }
+ function frame(t,p){
+  const dt=Math.min(.1,t-lastT);lastT=t;
+  if(tr&&tr.phase==='listen'&&t>=tr.singAt){tr.phase='sing';tr.start=t;$('#xSub').textContent=SUB[mode];if(mode==='oreille')$('#xVeil').hidden=false}
+  if(tr&&tr.phase==='sing'){roll.trace.push({t,m:p});if(roll.trace.length>2400)roll.trace.splice(0,600);sing(t,p,dt)}
+  roll.draw(t);
+ }
+ function sing(t,p,dt){
+  const el=t-tr.start;
+  if(p!=null&&tr.onset==null)tr.onset=t;
+  if(mode==='echo'){
+   const tg=tr.seq[tr.k];
+   if(p!=null&&Math.abs((p-tg)*100)<=tol){tr.acc+=dt;if(tr.acc>=.3){tr.found[tr.k]=true;dot(tr.k,'ok');tr.k++;tr.acc=0;if(tr.k>=tr.seq.length)return endTrial(true)}}else tr.acc=Math.max(0,tr.acc-dt);
+   $('#xHold').style.width=(tr.k/tr.seq.length*100)+'%';
+   if(el>5+tr.seq.length*2.5)endTrial(false);return;
+  }
+  const dev=p==null?null:(p-tr.target)*100;
+  if(dev!=null&&Math.abs(dev)<400&&tr.onset!=null&&t-tr.onset>.25)tr.devs.push(dev);
+  if(meter)showDev(dev,t);
+  if(mode==='visuel'||mode==='intervalle'){
+   if(dev!=null&&Math.abs(dev)<=tol){tr.acc+=dt;if(tr.lock==null)tr.lock=el}else tr.acc=Math.max(0,tr.acc-dt*.6);
+   const need=mode==='intervalle'?.8:L.hold;$('#xHold').style.width=clamp(tr.acc/need*100,0,100)+'%';
+   if(tr.acc>=need)return endTrial(true);
+   if(el>(mode==='intervalle'?15:12))endTrial(false);
+  }else if(mode==='tenue'){
+   if(tr.onset!=null){const e=t-tr.onset;tr.tot+=dt;if(dev!=null&&Math.abs(dev)<=tol)tr.inn+=dt;$('#xHold').style.width=clamp(e/6*100,0,100)+'%';$('#xSub').textContent=`Tiens… ${Math.max(0,Math.ceil(6-e))} s`;if(e>=6)endTrial(null)}
+   else if(el>10)endTrial(false);
+  }else if(mode==='oreille'){
+   if(tr.onset!=null){const e=t-tr.onset;$('#xHold').style.width=clamp(e/3*100,0,100)+'%';if(e>=3)endTrial(null)}
+   else if(el>10)endTrial(false);
+  }
+ }
+ function showDev(dev,t){
+  const n=$('#mN');if(dev==null){n.classList.add('off');return}
+  n.classList.remove('off');n.style.left=(50+clamp(dev,-100,100)/2)+'%';
+  const a=Math.abs(dev);n.dataset.s=a<=tol?'ok':a<=tol*2.5?'mid':'bad';
+  if(t-txtT<.12)return;txtT=t;const tx=$('#mT');tx.dataset.s=a<=tol?'ok':'';
+  tx.textContent=a<=tol?`Juste ! (${signC(dev)})`:Math.abs(a-1200)<70?`Bonne note, mais une octave ${dev<0?'plus bas':'plus haut'}`:a>=100?`${dev<0?'Trop bas':'Trop haut'} de ${fr1(a/100)} demi-ton${a>=150?'s':''} · ${dev<0?'monte ↑':'descends ↓'}`:`${dev<0?'Un peu bas · monte ↑':'Un peu haut · descends ↓'} (${signC(dev)})`;
+ }
+ function dot(j,s){const d=$(`.dot[data-j="${j}"]`);if(d)d.className='dot '+s}
+ function endTrial(ok){
+  if(!tr||tr.phase==='done')return;tr.phase='done';const tEnd=now(),d=tr.devs,tail=d.slice(-90);
+  const mean=d.length?d.reduce((a,b)=>a+b,0)/d.length:null,mabs=tail.length?tail.reduce((a,b)=>a+Math.abs(b),0)/tail.length:null;
+  let score,msg,bias=mean;
+  if(mode==='echo'){score=Math.round(tr.k/tr.seq.length*100);ok=tr.k===tr.seq.length;msg=ok?'Mélodie retrouvée !':`${tr.k} note${tr.k>1?'s':''} sur ${tr.seq.length} · écoute la mélodie`;tr.seq.forEach((m,j)=>{if(!tr.found[j])dot(j,'bad')});bias=null}
+  else if(mode==='tenue'){if(!tr.tot){score=0;ok=false;msg='Je ne t’ai pas entendue…'}else{const pct=tr.inn/tr.tot*100;score=Math.round(pct);ok=pct>=60;msg=`${Math.round(pct)} % du temps dans la cible`}}
+  else if(mode==='oreille'){if(!d.length){score=0;ok=false;msg='Je ne t’ai pas entendue…'}else{const md=median(d);bias=md;ok=Math.abs(md)<=tol;score=Math.round(clamp(100-Math.max(0,Math.abs(md)-10)*1.1,0,100));msg=ok?`Juste ! (${signC(md)})`:`${md<0?'Trop bas':'Trop haut'} : ${signC(md)} · écoute la bonne note`}}
+  else{if(ok){score=Math.round(clamp(100-Math.max(0,(mabs??0)-12)*.8-Math.max(0,(tr.lock??0)-2)*4-(tr.hinted?20:0),40,100));msg=['Bravo !','Parfait !','Bien joué !','Juste !'][Math.floor(Math.random()*4)]}else{score=Math.round(clamp(30-(mabs??300)/10,0,30));msg='Pas cette fois · écoute la bonne note'}}
+  res.push({m:tr.target,ok,score,mean:bias});
+  $('#xSub').textContent=msg;$('#xSub').dataset.s=ok?'ok':'bad';$('#xVeil').hidden=true;roll.freeze=tEnd;
+  if(mode==='intervalle'||mode==='oreille')roll.target=tr.target;
+  let wait=1.3;
+  if(!ok||mode==='intervalle'||mode==='oreille'){const end=playNotes(mode==='echo'?tr.seq.map(m=>({m,d:.5})):[{m:tr.target,d:1.1}],{gap:.08});wait=end-now()+.9}
+  setTimeout(()=>{if(!dead)next()},wait*1000);
+ }
+ function finish(){
+  tr=null;roll.kill();const n=res.length,okN=res.filter(r=>r.ok).length,avg=Math.round(res.reduce((a,r)=>a+r.score,0)/n);
+  const ms=res.map(r=>r.mean).filter(x=>x!=null&&Math.abs(x)<150),bias=ms.length?ms.reduce((a,b)=>a+b,0)/ms.length:null;
+  record('pitch',M.n,avg,{mode,bias:bias==null?null:Math.round(bias)});
+  B.innerHTML=resultHTML({score:avg,title:`${okN} / ${n} réussie${okN>1?'s':''}`,lines:[biasTxt(bias),avg>=85&&st().level!=='avancee'?'Excellent ! Tu peux essayer le niveau supérieur.':''],bars:res.map((r,j)=>({l:mode==='echo'?`Mélodie ${j+1}`:nn(r.m),v:r.score}))});
+  endBtns(()=>runPitch(mode));
+ }
+}
+function runHaut(){
+ const lvl=st().level,N=10,B=$('#stBody');let i=0,ok=0,q=null,dead=false;
+ B.innerHTML=`<div class="ex"><div class="ex-row"><span class="pill" id="hC"></span><span class="pill soft">${LV[lvl].n}</span></div>
+ <div class="tgt"><div class="tgt-l">Deux notes vont jouer</div><div class="tgt-n sm">La deuxième est-elle plus haute ou plus basse ?</div><div class="tgt-s" id="hS"></div></div>
+ <div class="hl-btns"><button class="btn" id="hUp">Plus haute ↑</button><button class="btn" id="hDn">Plus basse ↓</button></div>
+ <div class="ex-act"><button class="btn" id="hRe">Réécouter</button></div></div>`;
+ R={stop(){dead=true}};
+ function nq(){if(dead)return;if(i>=N)return fin();i++;$('#hC').textContent=`Question ${i} / ${N}`;const a=pickNote(null),dir=Math.random()<.5?1:-1,sz=lvl==='debutante'?2+Math.floor(Math.random()*3):lvl==='inter'?1:.3+Math.random()*.3;q={a,b:a+dir*sz,dir,ans:false};$('#hS').textContent='Écoute…';$('#hS').dataset.s='';play()}
+ function play(){if(!q)return;const t=now()+.15;tone(q.a,at(t),.8,{sustain:true});tone(q.b,at(t+1),.8,{sustain:true})}
+ function answer(d){if(!q||q.ans)return;q.ans=true;const g=d===q.dir;if(g)ok++;$('#hS').textContent=g?'Exact !':`Non : elle était plus ${q.dir>0?'haute':'basse'}`;$('#hS').dataset.s=g?'ok':'bad';setTimeout(nq,1300)}
+ $('#hUp').onclick=()=>answer(1);$('#hDn').onclick=()=>answer(-1);$('#hRe').onclick=play;
+ ac();setTimeout(nq,300);
+ function fin(){const sc=Math.round(ok/N*100);record('ear','Plus haut, plus bas ?',sc);B.innerHTML=resultHTML({score:sc,title:`${ok} / ${N} bonnes réponses`,lines:[sc>=90?'Excellente oreille ! Essaie le niveau supérieur dans Justesse.':sc>=60?'Belle oreille. Recommence pour consolider.':'Prends ton temps : rechante les deux notes dans ta tête avant de répondre.'],bars:[]});endBtns(()=>runPitch('haut'))}
+}
+function runMiroir(){
+ const B=$('#stBody');
+ B.innerHTML=`<div class="ex"><div class="tgt"><div class="tgt-l">Ta note</div><div class="tgt-n" id="mNote">—</div><div class="tgt-s" id="mC">Chante n’importe quelle note</div></div>
+ <div class="rollw"><canvas id="roll" class="roll tall"></canvas></div>
+ <div class="ex-act"><button class="btn" id="mPlay">Jouer la note la plus proche</button></div>
+ <p class="desc">La courbe devient verte quand tu es à moins de 15 cents d’une note : idéal pour vérifier une note tenue ou une montée de gamme.</p></div>`;
+ const roll=new Roll($('#roll'));roll.win=6;roll.ph=.85;roll.lo=st().lo-4;roll.hi=st().hi+4;roll.near=true;roll.tol=15;
+ let last=null,lastShow=0,dead=false;
+ R={frame(t,p){roll.trace.push({t,m:p});if(roll.trace.length>1800)roll.trace.splice(0,600);
+  if(p!=null){last=p;if(p<roll.lo+1)roll.lo=Math.floor(p)-2;if(p>roll.hi-1)roll.hi=Math.ceil(p)+2}
+  if(t-lastShow>.1){lastShow=t;if(p!=null){const r=Math.round(p),c=(p-r)*100;$('#mNote').textContent=nn(r);$('#mC').textContent=Math.abs(c)<=15?`Pile sur la note (${signC(c)})`:`${c<0?'Un peu bas':'Un peu haut'} (${signC(c)})`}}
+  roll.draw(t)},stop(){dead=true;roll.kill()}};
+ $('#mPlay').onclick=()=>{if(last!=null)playNotes([{m:Math.round(last),d:1.2}])};
+ ensureInput().then(ok=>{if(!ok&&!dead)closeStage()});
+}
+
+/* ---------- échauffements ---------- */
+function runWarm(w){
+ endRunner();stage(w.n);
+ if(w.type==='breath')return runBreath(w);
+ const B=$('#stBody'),glide=w.P[0][2]!=null,tol=LV[st().level].tol+(glide?20:0),spb=60/w.bpm;
+ const span=Math.max(...w.P.map(p=>Math.max(p[0],p[2]??p[0]))),tonics=[];
+ for(let k=0;k<6;k++){const t=st().lo+k;if(t+span>st().hi+2)break;tonics.push(t)}
+ if(tonics.length<2){tonics.length=0;tonics.push(st().lo,st().lo+1)}
+ B.innerHTML=`<div class="ex">
+  <div class="ex-row"><span class="pill" id="wC"></span><span class="pill soft" id="wK"></span></div>
+  <div class="tgt"><div class="tgt-l">Sur la syllabe</div><div class="tgt-n sm">« ${esc(w.syl||w.syls.join('-'))} »</div><div class="tgt-s" id="wS">Prépare-toi…</div></div>
+  <div class="rollw"><canvas id="roll" class="roll"></canvas></div>
+  <p class="desc">${esc(w.d)}</p>
+  <div class="ex-act"><button class="btn" id="wP">Pause</button><button class="btn ghost" id="wN">Répétition suivante</button></div>
+ </div>`;
+ const roll=new Roll($('#roll'));roll.ph=.3;roll.playhead=true;roll.tol=tol;
+ roll.win=Math.max(4.5,w.P.reduce((a,p)=>a+p[1],0)*spb*1.1);roll.lo=tonics[0]-3;roll.hi=tonics[tonics.length-1]+span+3;
+ let k=-1,ph='idle',segs=[],sStart=0,sEnd=0,lEnd=0,paused=false,dead=false,res=[],timer=0,pT=0;
+ const exp=(s,t)=>s.m2==null?s.m:s.m+(s.m2-s.m)*clamp((t-s.t0)/(s.t1-s.t0),0,1);
+ const segAt=t=>segs.find(s=>t>=s.t0&&t<s.t1);
+ roll.devAt=p=>{if(ph!=='sing'&&ph!=='eval')return null;const s=segAt(p.t-.08);return s?(p.m-exp(s,p.t-.08))*100:null};
+ const build=(t0,ton)=>{let t=t0;return w.P.map((p,j)=>{const d=p[1]*spb,s={t0:t,t1:t+d,m:ton+p[0],m2:p[2]!=null?ton+p[2]:null,syl:w.syls?w.syls[j]:w.syl,n:0,f:0,sum:0};t+=d;return s})};
+ const play=(ls,vol)=>ls.forEach(s=>tone(s.m,at(s.t0),(s.t1-s.t0)*(w.stac?.5:.95),{to:s.m2,vol}));
+ R={frame,stop(){dead=true;clearTimeout(timer);roll.kill()}};
+ $('#wP').onclick=()=>{if(dead)return;if(!paused){paused=true;pT=now();stopAll();clearTimeout(timer);ph='idle';$('#wP').textContent='Reprendre';$('#wS').textContent='En pause'}else{paused=false;$('#wP').textContent='Pause';k--;rep()}};
+ $('#wN').onclick=()=>{if(dead||paused)return;stopAll();clearTimeout(timer);rep()};
+ ensureInput().then(ok=>{if(dead)return;if(!ok)return closeStage();timer=setTimeout(rep,300)});
+ function rep(){
+  if(dead)return;k++;if(k>=tonics.length)return finish();
+  const ton=tonics[k];$('#wC').textContent=`Répétition ${k+1} / ${tonics.length}`;$('#wK').textContent=`Départ : ${nn(ton)}`;
+  ph='listen';$('#wS').textContent='Écoute…';$('#wS').dataset.s='';
+  const ls=build(now()+.4,ton);play(ls);lEnd=ls[ls.length-1].t1;
+  const c1=lEnd+spb*.5,c2=c1+spb;click(at(c1));click(at(c2),true);gate(c2+.06);
+  sStart=c2+spb;segs=build(sStart,ton);sEnd=segs[segs.length-1].t1;
+  if(st().phones)play(segs,.13);
+  roll.segs=[...ls.map(s=>({...s,ghost:true})),...segs];roll.trace=[];
+ }
+ function frame(t,p){
+  if(paused){roll.draw(pT);return}
+  roll.trace.push({t,m:p});if(roll.trace.length>2400)roll.trace.splice(0,600);
+  if(ph==='listen'&&t>=lEnd){ph='count';$('#wS').textContent='Prépare-toi… 2, 1'}
+  if(ph==='count'&&t>=sStart-.05){ph='sing';$('#wS').textContent='À toi !'}
+  if(ph==='sing'){const s=segAt(t-.08);if(s){s.f++;if(p!=null){s.n++;s.sum+=Math.min(Math.abs((p-exp(s,t-.08))*100),300)}}if(t>=sEnd+.3)evaluate()}
+  roll.draw(t);
+ }
+ function evaluate(){
+  ph='eval';let ok=0;
+  for(const s of segs){const cov=s.f?s.n/s.f:0,m=s.n?s.sum/s.n:999;s.st=cov<.3?'bad':m<=tol?'ok':m<=tol*2.2?'mid':'bad';if(s.st==='ok')ok++}
+  res.push({ton:tonics[k],v:Math.round(ok/segs.length*100)});
+  $('#wS').textContent=`${ok} / ${segs.length} note${segs.length>1?'s':''} juste${ok>1?'s':''}`;$('#wS').dataset.s=ok/segs.length>=.6?'ok':'bad';
+  timer=setTimeout(rep,1300);
+ }
+ function finish(){
+  ph='done';roll.kill();const avg=res.length?Math.round(res.reduce((a,r)=>a+r.v,0)/res.length):0;
+  record('warm',w.n,res.length?avg:null);
+  B.innerHTML=resultHTML({score:avg,title:'Échauffement terminé',lines:[avg>=70?'Voix bien réveillée !':'Pas de souci : l’échauffement sert d’abord à préparer la voix, la justesse viendra.'],bars:res.map(r=>({l:nn(r.ton),v:r.v}))});
+  endBtns(()=>runWarm(w));
+ }
+}
+function runBreath(w){
+ const B=$('#stBody'),PH=[['Inspire par le nez',4,'in'],['Bloque doucement',4,'hold'],['Expire sur « sss »',6,'out']],CY=5;
+ B.innerHTML=`<div class="ex"><div class="ex-row"><span class="pill" id="bC">5 cycles · 70 s</span></div>
+ <div class="bwrap"><div class="bcirc" id="bO"></div><div class="btx"><b id="bP">Prête ?</b><span id="bT"></span></div></div>
+ <p class="desc">${esc(w.d)}</p><div class="ex-act" id="bA"><button class="btn pri" id="bGo">Commencer</button></div></div>`;
+ let t0=null,dead=false;
+ R={frame(t){if(t0==null)return;const e=t-t0,cy=Math.floor(e/14);if(cy>=CY)return done();let r=e-cy*14,i=0;while(r>=PH[i][1]){r-=PH[i][1];i++}
+  const[lab,len,kind]=PH[i];$('#bC').textContent=`Cycle ${cy+1} / ${CY}`;$('#bP').textContent=lab;$('#bT').textContent=Math.ceil(len-r)+' s';
+  $('#bO').style.transform=`scale(${kind==='in'?.55+.45*(r/len):kind==='hold'?1:1-.45*(r/len)})`},stop(){dead=true}};
+ $('#bGo').onclick=()=>{t0=now();$('#bA').innerHTML='<button class="btn ghost" id="bEnd">Terminer maintenant</button>';$('#bEnd').onclick=done};
+ function done(){if(dead||t0==null)return;t0=null;record('warm',w.n,null);B.innerHTML=`<div class="res"><h3>Souffle prêt !</h3><p>Garde cette sensation de ventre souple et de côtes ouvertes pendant que tu chantes.</p></div>`;endBtns(()=>runWarm(w))}
+}
+
+/* ---------- chansons ---------- */
+function runSong(s){
+ endRunner();stage(s.n);
+ const B=$('#stBody'),tol=Math.max(LV[st().level].tol,35),flat=[];let b=0;
+ s.L.forEach((line,li)=>line.forEach(([o,d,syl])=>{flat.push({o,b0:b,b1:b+d,syl,li});b+=d}));
+ const omin=Math.min(...flat.map(n=>n.o)),omax=Math.max(...flat.map(n=>n.o));
+ let tr=Math.round((st().lo+st().hi)/2-(60+(omin+omax)/2)),tempo=1,mode='idle',segs=[],tEnd=0,cur=-1,dead=false;
+ tr=clamp(tr,-12,12);
+ B.innerHTML=`<div class="ex">
+  <div class="ex-row"><span class="pill" id="sKey"></span><span class="pill soft">${esc(s.lv)}</span></div>
+  <div class="rollw"><canvas id="roll" class="roll"></canvas></div>
+  <div class="lyr" id="sLy">${s.L.map((line,li)=>`<p>${line.map(([,,syl],j)=>{const idx=flat.findIndex(f=>f.li===li)+j,t=esc(syl.replace('~',''));return`<span data-i="${idx}">${t}</span>${syl.endsWith('~')?'':' '}`}).join('')}</p>`).join('')}</div>
+  <div class="ctrl"><div class="cg"><span>Tonalité</span><button class="btn" id="sTd" aria-label="Plus grave">−</button><b id="sTr"></b><button class="btn" id="sTu" aria-label="Plus aigu">+</button></div>
+  <div class="cg"><span>Tempo</span><button class="btn" data-tp="0.75">Lent</button><button class="btn" data-tp="1">Normal</button></div></div>
+  <div id="sRes"></div>
+  <div class="ex-act"><button class="btn" id="sL">Écouter</button><button class="btn pri" id="sS">Chanter</button></div>
+  <p class="desc">${esc(s.info)}${st().phones?'':' Sans écouteurs, tu chantes a cappella en suivant la portée : le piano ne joue que pendant l’écoute.'}</p>
+ </div>`;
+ const spans=$$('#sLy span'),roll=new Roll($('#roll'));roll.ph=.25;roll.win=5.5;roll.playhead=true;roll.tol=tol;
+ roll.devAt=p=>{if(mode!=='sing'&&mode!=='done')return null;const sg=segs.find(x=>p.t-.08>=x.t0&&p.t-.08<x.t1);return sg?(p.m-sg.m)*100:null};
+ const spb=()=>60/(s.bpm*tempo);
+ const build=t0=>flat.map((n,i)=>({t0:t0+n.b0*spb(),t1:t0+n.b1*spb(),m:60+n.o+tr,syl:n.syl,i,li:n.li,n:0,f:0,sum:0}));
+ function upd(){$('#sKey').textContent=`Tonalité : ${st().names==='fr'?KEYS[((tr%12)+12)%12]+' majeur':['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][((tr%12)+12)%12]+' major'}`;$('#sTr').textContent=tr>0?'+'+tr:tr<0?'−'+(-tr):'0';$$('[data-tp]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.tp===tempo));
+  roll.lo=60+omin+tr-3;roll.hi=60+omax+tr+3;if(mode==='idle'||mode==='done'){segs=build(0);roll.segs=segs;roll.freeze=-.6;roll.trace=[]}}
+ function btns(){const busy=mode==='listen'||mode==='count'||mode==='sing';$('#sL').textContent=busy?'Arrêter':'Écouter';$('#sS').disabled=busy;$('#sTd').disabled=$('#sTu').disabled=busy;$$('[data-tp]').forEach(x=>x.disabled=busy)}
+ function stopSong(){stopAll();mode='idle';spans.forEach(x=>x.classList.remove('on'));upd();btns()}
+ $('#sTd').onclick=()=>{tr=Math.max(-12,tr-1);mode='idle';clearCols();upd()};$('#sTu').onclick=()=>{tr=Math.min(12,tr+1);mode='idle';clearCols();upd()};
+ $$('[data-tp]').forEach(x=>x.onclick=()=>{tempo=+x.dataset.tp;mode='idle';clearCols();upd()});
+ $('#sL').onclick=()=>{if(mode==='listen'||mode==='count'||mode==='sing')return stopSong();ac();stopAll();clearCols();$('#sRes').innerHTML='';mode='listen';roll.freeze=null;roll.trace=[];
+  segs=build(now()+.5);segs.forEach(x=>tone(x.m,at(x.t0),(x.t1-x.t0)*.92));tEnd=segs[segs.length-1].t1;gate(tEnd);roll.segs=segs;btns()};
+ $('#sS').onclick=()=>{ac();ensureInput().then(ok=>{if(!ok||dead)return;stopAll();clearCols();$('#sRes').innerHTML='';mode='count';roll.freeze=null;roll.trace=[];
+  const t0=now()+.4,q=spb();for(let i=0;i<4;i++)click(at(t0+i*q),i===0);gate(t0+3*q+.06);
+  segs=build(t0+4*q);if(st().phones)segs.forEach(x=>tone(x.m,at(x.t0),(x.t1-x.t0)*.92,{vol:.13}));tEnd=segs[segs.length-1].t1;roll.segs=segs;btns()})};
+ function clearCols(){spans.forEach(x=>x.className='');cur=-1}
+ R={frame,stop(){dead=true;roll.kill()}};
+ upd();btns();
+ function frame(t,p){
+  if(mode==='listen'||mode==='count'||mode==='sing'){
+   if(mode==='count'&&t>=segs[0].t0-.05)mode='sing';
+   const i=segs.findIndex(x=>t>=x.t0&&t<x.t1);
+   if(i!==cur){if(cur>=0)spans[cur].classList.remove('on');if(i>=0){spans[i].classList.add('on');const ly=$('#sLy'),sp=spans[i];ly.scrollTop=sp.offsetTop-ly.offsetTop-34}cur=i}
+   if(mode==='sing'){roll.trace.push({t,m:p});const sg=segs.find(x=>t-.08>=x.t0&&t-.08<x.t1);if(sg){sg.f++;if(p!=null){sg.n++;sg.sum+=Math.min(Math.abs((p-sg.m)*100),300)}}if(t>=tEnd+.4)evaluate()}
+   else if(mode==='listen'&&t>=tEnd+.3)stopSong();
+  }
+  roll.draw(t);
+ }
+ function evaluate(){
+  mode='done';if(cur>=0)spans[cur].classList.remove('on');cur=-1;let ok=0;const per={};
+  for(const x of segs){const cov=x.f?x.n/x.f:0,m=x.n?x.sum/x.n:999;x.st=cov<.3?'bad':m<=tol?'ok':m<=tol*2.2?'mid':'bad';if(x.st==='ok')ok++;spans[x.i].className=x.st;(per[x.li]=per[x.li]||[0,0])[1]++;if(x.st==='ok')per[x.li][0]++}
+  const sc=Math.round(ok/segs.length*100);let worst=null,wv=2;for(const li in per){const v=per[li][0]/per[li][1];if(v<wv){wv=v;worst=+li}}
+  record('song',s.n,sc);
+  const wl=worst!=null&&wv<.7?`À retravailler : « ${s.L[worst].map(x=>x[2]).join(' ').replace(/~ /g,'')} »`:'';
+  $('#sRes').innerHTML=resultHTML({score:sc,title:`${ok} / ${segs.length} notes justes`,lines:[sc>=80?'Superbe interprétation !':sc>=50?'Joli ! Les notes en orange ou en rouge sont à revoir.':'Écoute la chanson une ou deux fois de plus, puis rechante-la au tempo lent.',wl],bars:[]});
+  btns();
+  if(flow&&!$('#eNext')){const d=document.createElement('div');d.className='ex-act';d.innerHTML='<button class="btn pri" id="eNext">Étape suivante</button>';$('#stBody').appendChild(d);$('#eNext').onclick=nextFlow}
+  $('#sRes').scrollIntoView({behavior:'smooth',block:'center'});
+ }
+}
+
+/* ---------- tessiture ---------- */
+function runTess(){
+ endRunner();stage('Mesurer ma tessiture');const B=$('#stBody');
+ B.innerHTML=`<div class="ex"><div class="tgt"><div class="tgt-l" id="tL">Étape 1 / 2 · le grave</div><div class="tgt-n" id="tN">—</div><div class="tgt-s" id="tS">Note la plus grave tenue : —</div></div>
+ <div class="rollw"><canvas id="roll" class="roll"></canvas></div>
+ <p class="desc" id="tD">Sur « a », pars d’une note confortable et descends doucement, note par note, jusqu’à la plus grave que tu peux tenir sans forcer ni grogner. Tiens chaque note environ une seconde.</p>
+ <div class="ex-act"><button class="btn" id="tR">Recommencer l’étape</button><button class="btn pri" id="tV">Valider</button></div></div>`;
+ const roll=new Roll($('#roll'));roll.near=true;roll.tol=20;roll.win=6;roll.ph=.85;roll.lo=st().lo-7;roll.hi=st().hi+7;
+ let step=1,low=null,high=null,win=[],dead=false,lastShow=0;
+ R={frame(t,p){roll.trace.push({t,m:p});if(roll.trace.length>1800)roll.trace.splice(0,600);
+  if(p!=null){if(p<roll.lo+1)roll.lo=Math.floor(p)-2;if(p>roll.hi-1)roll.hi=Math.ceil(p)+2;win.push({t,m:p});while(win.length&&win[0].t<t-.6)win.shift();
+   if(win.length>=15&&win[0].t<=t-.5){const ms=win.map(x=>x.m).sort((a,b)=>a-b);if(ms[ms.length-1]-ms[0]<.8){const n=Math.round(median(ms));if(step===1&&(low==null||n<low)){low=n;show()}if(step===2&&(high==null||n>high)){high=n;show()}}}}
+  else win=[];
+  if(p!=null&&t-lastShow>.1){lastShow=t;$('#tN').textContent=nn(p)}
+  roll.draw(t)},stop(){dead=true;roll.kill()}};
+ const show=()=>{$('#tS').textContent=step===1?`Note la plus grave tenue : ${low!=null?nn(low):'—'}`:`Note la plus aiguë tenue : ${high!=null?nn(high):'—'}`};
+ $('#tR').onclick=()=>{if(step===1)low=null;else high=null;win=[];show()};
+ $('#tV').onclick=()=>{
+  if(step===1){if(low==null)return toast('Je n’ai pas encore entendu de note tenue.');step=2;win=[];$('#tL').textContent='Étape 2 / 2 · l’aigu';$('#tD').textContent='Maintenant, monte doucement note par note vers l’aigu, sans crier. Arrête-toi dès que ça tire ou que ça serre : on mesure ce qui est confortable.';show();return}
+  if(high==null)return toast('Je n’ai pas encore entendu de note tenue.');
+  if(high<=low){high=null;show();return toast('La note aiguë doit être plus haute que la grave. Réessaie.')}
+  result();
+ };
+ ensureInput().then(ok=>{if(!ok&&!dead)closeStage()});
+ function result(){
+  roll.kill();R={stop(){}};let lo=low+2,hi=high-2;if(hi-lo<9){const c=(low+high)/2;lo=Math.round(c-5);hi=lo+10}
+  const c=(low+high)/2;let best='mezzo',bd=99;for(const k in VOICES){const v=VOICES[k],d=Math.abs((v.lo+v.hi)/2-c);if(d<bd){bd=d;best=k}}
+  B.innerHTML=`<div class="res"><h3>${esc(VOICES[best].n)} ?</h3><p>Étendue mesurée : <b>${nn(low)} – ${nn(high)}</b> (${high-low} demi-tons)</p><p>Zone confortable pour les exercices : <b>${nn(lo)} – ${nn(hi)}</b></p><p class="desc">Le type de voix dépend aussi du timbre et de l’aisance dans chaque zone : c’est une indication, à confirmer avec un professeur. Ta tessiture s’élargira avec l’entraînement : refais le test dans quelques semaines.</p></div>
+  <div class="ex-act"><button class="btn" id="tAgain">Refaire le test</button><button class="btn pri" id="tSave">Enregistrer</button></div>`;
+  $('#tAgain').onclick=runTess;$('#tSave').onclick=()=>{Object.assign(S.settings,{lo,hi,voice:best,measured:true});record('tess','Tessiture',null,{lo:low,hi:high});save();closeStage();toast('Tessiture enregistrée')};
+ }
+}
+
+/* ---------- vues ---------- */
+const songOfDay=()=>SONGS[doy()%SONGS.length];
+function dayFlow(){const d=doy(),sg=songOfDay(),wr=['brrr','mmm','nya','mime','sirene'][d%5],pm=['visuel','tenue','echo','visuel','oreille','intervalle'][d%6];
+ return[{k:'warm',id:'souffle',l:'Respiration 4-4-6'},{k:'warm',id:wr,l:'Échauffement : '+WARM.find(w=>w.id===wr).n.toLowerCase()},{k:'pitch',id:pm,l:'Justesse : mode '+MODES.find(m=>m.id===pm).n.toLowerCase()},{k:'song',id:sg.id,l:'Chanson : '+sg.n}]}
+function stats(){const D=S.days;let streak=0;const d=new Date();if(!(D[dkey(d)]>0))d.setDate(d.getDate()-1);while(D[dkey(d)]>0){streak++;d.setDate(d.getDate()-1)}
+ let week=0;const w=new Date();for(let i=0;i<7;i++){week+=D[dkey(w)]||0;w.setDate(w.getDate()-1)}
+ const ps=S.hist.filter(h=>h.k==='pitch'&&h.s!=null).slice(-10),acc=ps.length?Math.round(ps.reduce((a,h)=>a+h.s,0)/ps.length):null;
+ return`<div class="tile"><b>${streak}</b><span>jour${streak>1?'s':''} d’affilée</span></div><div class="tile"><b>${Math.round(week)}</b><span>min cette semaine</span></div><div class="tile"><b>${acc??'—'}</b><span>justesse /100</span></div>`}
+function renderHome(){const h=new Date().getHours();$('#hHello').textContent=h<12?'Bonjour !':h<18?'Bon après-midi !':'Bonsoir !';
+ $('#hSteps').innerHTML=dayFlow().map(s=>`<li>${esc(s.l)}</li>`).join('');$('#hStats').innerHTML=stats();$('#hTip').textContent=TIPS[doy()%TIPS.length];
+ $('#hTess').textContent=`${nn(st().lo)} – ${nn(st().hi)}`;$('#hSong').textContent=songOfDay().n;
+ $('#topVoice').textContent=`${VOICES[st().voice]?.n||''} · ${nn(st().lo)}–${nn(st().hi)}`}
+function renderPitch(){
+ $('#lvSeg').innerHTML=Object.entries(LV).map(([k,v])=>`<button data-lv="${k}" aria-pressed="${st().level===k}">${v.n}</button>`).join('');
+ const L=LV[st().level];
+ $('#pZone').innerHTML=`Tolérance ±${L.tol} cents · notes entre ${esc(nn(st().lo+1))} et ${esc(nn(st().hi-2))}. ${st().measured?'':'<a id="pTz">Mesure ta tessiture</a> pour des notes à ta mesure.'}`;
+ $('#pModes').innerHTML=MODES.map(m=>`<button class="mode" data-m="${m.id}"><span class="ic"><svg class="i" viewBox="0 0 24 24">${IC[m.id]}</svg></span><span><b>${esc(m.n)}</b><span>${esc(m.d)}</span></span><span class="go">›</span></button>`).join('');
+}
+function renderWarm(){$('#wList').innerHTML=WARM.map(w=>{const d=w.type?w.dur:`≈ ${Math.max(1,Math.round(6*(w.P.reduce((a,p)=>a+p[1],0)*2+3)*60/w.bpm/60))} min`;return`<button class="mode" data-w="${w.id}"><span class="ic"><svg class="i" viewBox="0 0 24 24">${IC.warm}</svg></span><span><b>${esc(w.n)}${w.adv?'<em>avancé</em>':''}</b><span>${esc(d)} · ${esc(w.d)}</span></span><span class="go">›</span></button>`}).join('')}
+function renderSongs(){$('#sList').innerHTML=SONGS.map(s=>{const os=s.L.flat().map(n=>n[0]),sp=Math.max(...os)-Math.min(...os);const best=S.hist.filter(h=>h.k==='song'&&h.t===s.n&&h.s!=null).reduce((a,h)=>Math.max(a,h.s),-1);
+ return`<button class="mode" data-s="${s.id}"><span class="ic"><svg class="i" viewBox="0 0 24 24">${IC.song}</svg></span><span><b>${esc(s.n)}</b><span>${esc(s.lv)} · ambitus ${sp} demi-tons${best>=0?` · record ${best}/100`:''}</span></span><span class="go">›</span></button>`}).join('')}
+const KIND={pitch:'Justesse',ear:'Oreille',warm:'Échauffement',song:'Chanson',tess:'Tessiture'};
+function renderProg(){
+ $('#pStats').innerHTML=stats();
+ const ds=[],d=new Date();d.setDate(d.getDate()-13);for(let i=0;i<14;i++){ds.push({k:dkey(d),l:'DLMMJVS'[d.getDay()],v:S.days[dkey(d)]||0});d.setDate(d.getDate()+1)}
+ const mx=Math.max(10,...ds.map(x=>x.v));$('#pDays').innerHTML=ds.map(x=>`<div title="${Math.round(x.v)} min"><i class="${x.v?'':'z'}" style="height:${x.v?Math.max(6,x.v/mx*100):3}%"></i><span>${x.l}</span></div>`).join('');
+ const g={};S.hist.filter(h=>h.s!=null).forEach(h=>{(g[h.t]=g[h.t]||[]).push(h.s)});const ks=Object.keys(g);
+ $('#pAvg').innerHTML=ks.length?ks.map(k=>{const a=g[k].slice(-10),v=Math.round(a.reduce((x,y)=>x+y,0)/a.length);return`<div class="rb"><span>${esc(k)}</span><i><u style="width:${v}%" class="${v>=70?'':v>=40?'mid':'bad'}"></u></i><em>${v}</em></div>`}).join(''):'<p class="desc">Tes scores apparaîtront ici après ta première séance.</p>';
+ const v=VOICES[st().voice];$('#pVoice').innerHTML=`<b>${esc(v?v.n:'')}</b> · zone de travail ${esc(nn(st().lo))} – ${esc(nn(st().hi))}${st().measured?'':' (valeurs par défaut)'}`;
+ let kb='';for(let m=40;m<=84;m++)kb+=`<i class="${NAT.includes(m%12)?'':'b'} ${m>=st().lo&&m<=st().hi?'on':''}" title="${esc(nn(m))}"></i>`;$('#pKb').innerHTML=kb;$('#pKbl').innerHTML=`<span>${esc(nn(40))}</span><span>${esc(nn(60))}</span><span>${esc(nn(84))}</span>`;
+ const hs=S.hist.slice(-12).reverse();
+ $('#pHist').innerHTML=hs.length?hs.map(h=>`<li><small>${esc(new Date(h.d).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}))}</small><span>${esc(h.t)} <small>· ${esc(KIND[h.k]||'')}</small></span><b>${h.s!=null?h.s:h.k==='tess'?esc(nn(h.lo)+'–'+nn(h.hi)):'✓'}</b></li>`).join(''):'<li style="display:block"><span class="desc">Aucune séance pour l’instant.</span></li>';
+ $('#sNames').value=st().names;$('#sVoice').innerHTML=Object.entries(VOICES).map(([k,v])=>`<option value="${k}">${esc(v.n)} (${esc(nn(v.lo))}–${esc(nn(v.hi))})</option>`).join('');$('#sVoice').value=st().voice;
+ $('#sPhones').checked=!!st().phones;$('#sRel').checked=!!st().release;$('#sSens').value=st().sens;$('#sA4').value=String(st().a4);$('#sVol').value=st().vol;$('#sTim').value=st().timbre||'piano';listDevices();
+}
+function renderAll(){$('#sVer').textContent='Vocalise · version '+APP_VERSION;renderHome();renderPitch();renderWarm();renderSongs();renderProg()}
+function go(v){$$('.view').forEach(x=>x.hidden=x.id!=='v-'+v);$$('.tabs button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,0)}
+
+/* ---------- événements ---------- */
+$$('.tabs button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+$('#hStart').onclick=()=>startFlow('Séance du jour',dayFlow());
+$('#wAll').onclick=()=>startFlow('Routine d’échauffement',['souffle','brrr','sirene','mime','nya'].map(id=>({k:'warm',id})));
+$$('[data-go]').forEach(b=>b.onclick=()=>{const g=b.dataset.go;if(g==='tess')return runTess();if(g==='song:today')return runSong(songOfDay());runPitch(g.split(':')[1])});
+$('#lvSeg').onclick=e=>{const b=e.target.closest('[data-lv]');if(!b)return;st().level=b.dataset.lv;save();renderPitch()};
+$('#pZone').onclick=e=>{if(e.target.id==='pTz')runTess()};
+$('#pModes').onclick=e=>{const b=e.target.closest('[data-m]');if(b)runPitch(b.dataset.m)};
+$('#wList').onclick=e=>{const b=e.target.closest('[data-w]');if(b)runWarm(WARM.find(w=>w.id===b.dataset.w))};
+$('#sList').onclick=e=>{const b=e.target.closest('[data-s]');if(b)runSong(SONGS.find(s=>s.id===b.dataset.s))};
+$('#pTess').onclick=runTess;$('#sTest').onclick=()=>runPitch('miroir');
+$('#sNames').onchange=e=>{st().names=e.target.value;save();renderAll()};
+$('#sVoice').onchange=e=>{const v=VOICES[e.target.value];Object.assign(S.settings,{voice:e.target.value,lo:v.lo,hi:v.hi,measured:false});save();renderAll()};
+$('#sPhones').onchange=e=>{st().phones=e.target.checked;save()};
+$('#sRel').onchange=e=>{st().release=e.target.checked;save()};
+$('#sSens').onchange=e=>{st().sens=e.target.value;save()};
+$('#sA4').onchange=e=>{st().a4=+e.target.value;save()};
+$('#sVol').onchange=e=>{st().vol=e.target.value;save();if(master)master.gain.value=VOL[st().vol];testSound()};
+async function listDevices(){
+ try{if(!window.AudioContext||!('setSinkId' in AudioContext.prototype))$('#sOutL').hidden=true;const ds=await navigator.mediaDevices.enumerateDevices(),opt=(k,def)=>`<option value="">${def}</option>`+ds.filter(d=>d.kind===k&&d.deviceId&&d.deviceId!=='default'&&d.deviceId!=='communications').map(d=>`<option value="${esc(d.deviceId)}">${esc(d.label||'Périphérique sans nom')}</option>`).join('');
+  $('#sOut').innerHTML=opt('audiooutput','Sortie par défaut du système');$('#sIn').innerHTML=opt('audioinput','Micro par défaut du système');$('#sOut').value=st().outId;$('#sIn').value=st().inId;if($('#sOut').value!==st().outId)$('#sOut').value='';if($('#sIn').value!==st().inId)$('#sIn').value='';
+  $('#sDevHint').textContent=ds.some(d=>d.label)?'':'Touche « Détecter mes appareils audio » pour choisir un micro ou une carte son externe.'}catch(e){}
+}
+try{navigator.mediaDevices.addEventListener('devicechange',()=>{if(!$('#v-prog').hidden)listDevices()})}catch(e){}
+function testSound(){const b=Math.round((st().lo+st().hi)/2)-4;playNotes([{m:b,d:.45},{m:b+4,d:.45},{m:b+7,d:.45},{m:b+12,d:.9}],{gap:.04})}
+$('#sSound').onclick=testSound;
+$('#sTim').onchange=e=>{st().timbre=e.target.value;save();testSound()};
+$('#sDet').onclick=async()=>{try{const s=await navigator.mediaDevices.getUserMedia({audio:true});await listDevices();s.getTracks().forEach(t=>t.stop());const n=$('#sOut').options.length-1;toast(n?`${n} sortie${n>1?'s':''} audio trouvée${n>1?'s':''}`:'Le navigateur ne donne pas la liste des sorties audio')}catch(e){toast('Autorise le micro pour voir tes appareils')}};
+$('#sOut').onchange=e=>{st().outId=e.target.value;save();ac();sink();setTimeout(testSound,200)};
+$('#sIn').onchange=e=>{st().inId=e.target.value;save();stopMic();toast('Micro changé : il sera utilisé au prochain exercice')};
+$('#sReset').onclick=()=>modal('<h3>Effacer mes données ?</h3><p>Ton historique, tes minutes et tes réglages seront supprimés de ce téléphone. Impossible de revenir en arrière.</p>',[{t:'Effacer',f:()=>{S=JSON.parse(JSON.stringify(DEF));save();renderAll();toast('Données effacées')}},{t:'Annuler'}]);
+$('#stX').onclick=closeStage;$('#stSkip').onclick=()=>{if(flow)nextFlow()};
+$('#simR').oninput=e=>{sim.m=+e.target.value;$('#simN').textContent=`${nn(sim.m)} ${signC((sim.m-Math.round(sim.m))*100)}`};
+$('#simB').onclick=e=>{sim.active=!sim.active;e.currentTarget.setAttribute('aria-pressed',sim.active);e.currentTarget.textContent=sim.active?'Chanter : oui':'Chanter : non'};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden){$('#modal').hidden=true}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(tS){logTime();if(!$('#stage').hidden)tS=now()}if(!$('#stage').hidden)closeStage()}});
+
+document.addEventListener('pointerdown',()=>{try{ac()}catch(e){}},{once:true,capture:true});
+/* ---------- boucle principale ---------- */
+function loop(){const t=now();let p=(an||sim.on)?pitch():null;if(p!=null&&t<gateUntil)p=null;if(R&&R.frame){try{R.frame(t,p)}catch(err){}}requestAnimationFrame(loop)}
+renderAll();requestAnimationFrame(loop);
+/* Mises à jour : à l'ouverture et au retour dans l'app, on compare la version en ligne à celle-ci. */
+let updWanted=false,lastChk=0;
+async function checkUpdate(){
+ if(!/^https?:$/.test(location.protocol)||/claude\.ai|claudeusercontent/.test(location.hostname))return;
+ if(Date.now()-lastChk<6e4)return;lastChk=Date.now();
+ try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION){updWanted=true;showUpd()}}catch(e){}
+}
+function showUpd(){if(updWanted&&$('#stage').hidden)$('#upd').hidden=false}
+$('#updB').onclick=async()=>{$('#updB').disabled=true;try{const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}catch(e){}try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(e){}location.reload()};
+setTimeout(checkUpdate,2500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

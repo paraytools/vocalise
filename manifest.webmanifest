@@ -1,0 +1,17 @@
+{
+  "name": "Vocalise — coach de chant",
+  "short_name": "Vocalise",
+  "description": "Coach vocal en français : justesse, échauffements et chansons.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2b1842",
+  "theme_color": "#2b1842",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
