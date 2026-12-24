@@ -14,9 +14,9 @@ Pas d'étape de compilation : le navigateur charge directement les modules JavaS
 | `js/version.js` | numéro de version de l'app |
 | `js/audio/` | moteur audio (`engine`), sons joués (`synth`), micro (`mic`, `input`), **détection de la hauteur** (`pitch`) et **notation** (`grade`) |
 | `js/exercises/` | un fichier par famille d'exercices : justesse, échauffements, chansons, tessiture |
-| `js/views/` | contenu des onglets (accueil, listes, progrès et réglages) |
+| `js/views/` | contenu des onglets (accueil, listes, progrès et réglages) et éditeur de chansons (`editor`) |
 | `js/ui/` | composants d'affichage : portée qui défile (`roll`), fenêtres (`dom`), résultats, icônes |
-| `js/data/` | contenus : exercices, chansons, conseils, types de voix |
+| `js/data/` | contenus : exercices, chansons, conseils, types de voix ; `usersongs` : format, export et import des chansons ajoutées |
 | `js/store.js` | réglages et progrès, enregistrés dans le navigateur (`localStorage`) |
 | `sw.js` | service worker : fonctionnement hors ligne + récupération des nouvelles versions |
 | `manifest.webmanifest`, icônes | installation sur l'écran d'accueil |
@@ -33,7 +33,28 @@ npm test
 - la détection de la hauteur sur des voix synthétiques : notes tenues, chant rapide, spectre de téléphone,
   piano qui fuit dans le micro, vrais sauts d'octave, **aucune fausse erreur d'octave** ;
 - la notation : chant juste avec latence, chant faux d'un demi-ton, silence, glissando, **voix grave qui chante une octave plus bas** (comptée juste) ;
+- une **voix humaine** (vibrato, attaques glissées, notes en avance ou en retard) est comptée juste, un demi-ton d'écart reste faux ;
+- les chansons : durées, mesures, paroles ; les chansons ajoutées : export, import, fichiers abîmés ;
 - la cohérence des fichiers : chaque import existe, et `sw.js` met bien en cache tous les fichiers de l'app.
+
+## Notation du chant
+
+`js/audio/grade.js` juge ce qu'une oreille entend, pas chaque image de la courbe :
+
+- **vibrato** : on compare le centre de la note (moyenne sur un cycle, 0,18 s) ;
+- **timing** : retard général estimé (0 à 0,6 s), puis jusqu'à ± 0,16 s d'avance ou de retard par note ;
+- **attaque et fin de note** ignorées (glissements naturels) ;
+- **diapason** : un décalage constant de toute la mélodie est pardonné jusqu'à 25 cents ;
+- **points partiels** pour une note presque juste, zéro à partir de 90 cents.
+
+Tolérances : 50, 35 et 25 cents selon le niveau (`LEVELS`), + 10 cents dans les chansons et les échauffements (+ 20 pour les glissés).
+Repères : 50 cents et 50 à 100 ms sont les tolérances usuelles en transcription du chant ; un auditeur commence à entendre « faux » vers 20 à 40 cents.
+
+## Chansons
+
+Les chansons intégrées (`js/data/songs.js`) sont des créations originales ou des airs du domaine public : l'app étant publique, pas de tube protégé.
+Chacun peut ajouter les siennes dans l'onglet Chansons. Elles restent dans le navigateur (`localStorage`) et s'exportent en fichier `.json` ;
+l'import n'écrase jamais une chanson existante.
 
 ## Mise en ligne
 

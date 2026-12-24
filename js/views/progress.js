@@ -117,7 +117,7 @@ export function bindSettings(onChange) {
     } catch (e) { toast('Autorise le micro pour voir tes appareils.'); }
   };
   $('#sReset').onclick = () => modal(
-    '<h3>Effacer mes données ?</h3><p>Ton historique, tes minutes et tes réglages seront supprimés de cet appareil. Impossible de revenir en arrière.</p>',
+    '<h3>Effacer mes données ?</h3><p>Ton historique, tes minutes et tes réglages seront supprimés de cet appareil. Impossible de revenir en arrière. Les chansons que tu as ajoutées sont gardées.</p>',
     [{ t: 'Effacer', f: () => { resetAll(); onChange(); toast('Données effacées.'); } }, { t: 'Annuler' }],
   );
   try { navigator.mediaDevices.addEventListener('devicechange', () => { if (!$('#v-prog').hidden) listDevices(); }); } catch (e) { /* ignoré */ }

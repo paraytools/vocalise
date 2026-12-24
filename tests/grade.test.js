@@ -1,7 +1,7 @@
 /* Tests de la notation des mélodies chantées. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { grade, lagIsReliable } from '../js/audio/grade.js';
+import { grade, lagIsReliable, liveDev, noteTol, PitchCenter } from '../js/audio/grade.js';
 
 const STEP = 1 / 60;
 
@@ -71,4 +71,85 @@ test('une octave plus bas ET un demi-ton faux : toujours faux', () => {
   const segs = melody([66, 68, 70, 66, 70, 71, 73, 73, 75, 73, 71, 70, 66, 61, 66], 0.3);
   const r = grade(segs, sing(segs, { offset: -11 }), 35, exp, 0.15);
   assert.ok(r.ok <= 2, `${r.ok} notes comptées justes`);
+});
+
+/* ---------- une voix humaine n'est pas une machine ---------- */
+
+/** Voix réaliste : chaque note a son avance ou son retard, son écart, une attaque glissée par en dessous et du vibrato. */
+function human(segs, { lag = 0.25, jitter = 0.08, spread = 0.2, vib = 0.6, scoop = 1.2, offset = 0, seed = 1 } = {}) {
+  let x = seed;
+  const rnd = () => { x = (x * 16807) % 2147483647; return (x / 2147483647) * 2 - 1; };
+  const starts = segs.map((s) => s.t0 + lag + rnd() * jitter);
+  const errs = segs.map(() => rnd() * spread);
+  const out = [];
+  for (let t = segs[0].t0 - 0.2; t < segs[segs.length - 1].t1 + 1; t += STEP) {
+    let i = -1;
+    while (i + 1 < segs.length && t >= starts[i + 1]) i++;
+    if (i < 0 || t > segs[segs.length - 1].t1 + lag) { out.push({ t, m: null }); continue; }
+    const attack = -scoop * Math.max(0, 1 - (t - starts[i]) / 0.12);
+    out.push({ t, m: segs[i].m + offset + errs[i] + attack + vib * Math.sin(2 * Math.PI * 5.5 * t) });
+  }
+  return out;
+}
+const TUNE = [60, 62, 64, 60, 64, 65, 67, 67, 69, 67, 65, 64, 60, 55, 60];
+
+test('voix humaine (décalages, vibrato, attaques glissées) : comptée juste', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const segs = melody(TUNE, 0.5);
+    const r = grade(segs, human(segs, { seed }), 50, exp);
+    assert.ok(r.score >= 90, `essai ${seed} : ${r.score}/100`);
+  }
+});
+
+test('voix humaine mais fausse d’un demi-ton (dans un sens ou dans l’autre) : reste fausse', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    for (const offset of [-1, 1]) {
+      const segs = melody(TUNE, 0.5);
+      const r = grade(segs, human(segs, { seed, offset }), 60, exp);
+      assert.ok(r.score <= 20, `essai ${seed}, écart ${offset} : ${r.score}/100`);
+    }
+  }
+});
+
+test('une seule note tenue pendant toute la mélodie : pas de bon score', () => {
+  const segs = melody(TUNE, 0.5);
+  const trace = human(segs).map((p) => ({ t: p.t, m: p.m == null ? null : 64 }));
+  const r = grade(segs, trace, 60, exp);
+  assert.ok(r.score <= 40, `${r.score}/100`);
+});
+
+test('note presque juste : une partie des points', () => {
+  const segs = melody([60, 64, 67], 1);
+  const r = grade(segs, sing(segs, { offset: 0.7 }), 50, exp);
+  assert.equal(r.ok, 0);
+  assert.ok(r.score > 30 && r.score < 90, `${r.score}/100`);
+});
+
+test('silences écrits : le retard est retrouvé et rien n’est attendu pendant la pause', () => {
+  const segs = [...melody([60, 62, 64], 0.5), ...melody([67, 65, 60], 0.5, 2.5)];
+  const r = grade(segs, sing(segs, { lag: 0.25 }), 50, exp);
+  assert.equal(r.ok, 6);
+  assert.ok(Math.abs(r.lag - 0.25) <= 0.08, `retard estimé ${r.lag}`);
+});
+
+test('centre de la note : le vibrato est lissé', () => {
+  const c = new PitchCenter();
+  for (let t = 0; t < 2; t += 0.02) {
+    const m = c.push(t, 60 + 0.8 * Math.sin(2 * Math.PI * 5.5 * t));
+    if (t > 0.3) assert.ok(Math.abs(m - 60) < 0.35, `centre à ${m}`);
+  }
+});
+
+test('couleur en direct : la note suivante prise un peu tôt n’est pas une erreur', () => {
+  const segs = melody([60, 64], 1);
+  assert.equal(liveDev(segs, 0.9, 64, exp), 0);
+  assert.equal(liveDev(segs, 0.5, 64, exp), 400);
+  assert.equal(liveDev(segs, 5, 64, exp), null);
+});
+
+test('notes brèves : tolérance un peu élargie, jamais resserrée', () => {
+  assert.equal(noteTol(50, 1), 50);
+  assert.ok(noteTol(35, 0.2) > 35);
+  assert.ok(noteTol(60, 0.1) <= 65);
+  assert.equal(noteTol(70, 0.1), 70);
 });

@@ -8,6 +8,7 @@ import { noteName } from '../notes.js';
 import { tone, playNotes } from '../audio/synth.js';
 import { ac, at } from '../audio/engine.js';
 import { ensureInput } from '../audio/input.js';
+import { PitchCenter } from '../audio/grade.js';
 import { foldTo, octaveOf, octaveWords } from '../audio/octave.js';
 import { Roll } from '../ui/roll.js';
 import { resultHTML, biasText, octaveHintHTML, dominantOctave } from '../ui/result.js';
@@ -61,6 +62,9 @@ const SING_PROMPT = {
   intervalle: 'Trouve la note et tiens-la',
 };
 
+/** Début de note ignoré (s) : on arrive souvent sur la note en glissant, puis on l'ajuste à l'oreille. */
+const ATTACK = 0.4;
+
 export function runPitch(mode) {
   endRunner();
   const M = MODES.find((x) => x.id === mode);
@@ -96,6 +100,8 @@ export function runPitch(mode) {
   let lastT = now();
   let dead = false;
   let txtT = 0;
+  const center = new PitchCenter(); // le vibrato ne compte pas : on juge le centre de la note
+  let lastVoice = 0;
   let curOct = 0; // octave de la voix par rapport à la note attendue, en ce moment
   const octCount = {}; // sur tout l'exercice
   setRunner({ frame, stop() { dead = true; roll.kill(); } });
@@ -152,6 +158,7 @@ export function runPitch(mode) {
     const list = mode === 'echo' ? tr.seq.map((m) => ({ m, d: 0.6 })) : mode === 'intervalle' ? [{ m: tr.ref, d: 1.4 }] : [{ m: tr.target, d: 1.6 }];
     tr.singAt = playNotes(list, { gap: mode === 'echo' ? 0.08 : 0.12 }) + 0.05;
     tr.acc = 0;
+    center.reset();
   }
 
   function frame(t, p) {
@@ -173,7 +180,9 @@ export function runPitch(mode) {
       }
       roll.trace.push({ t, m: pf });
       if (roll.trace.length > 2400) roll.trace.splice(0, 600);
-      sing(t, pf, dt);
+      if (pf != null) lastVoice = t;
+      // Micro-coupure (consonne, reprise d'air) : ni gagné ni perdu.
+      if (pf != null || t - lastVoice > 0.25) sing(t, center.push(t, pf), dt);
     }
     roll.draw(t);
   }
@@ -186,16 +195,16 @@ export function runPitch(mode) {
       if (p != null && Math.abs((p - tg) * 100) <= tol) {
         tr.acc += dt;
         if (tr.acc >= 0.3) { tr.found[tr.k] = true; dot(tr.k, 'ok'); tr.k++; tr.acc = 0; if (tr.k >= tr.seq.length) return endTrial(true); }
-      } else tr.acc = Math.max(0, tr.acc - dt);
+      } else tr.acc = Math.max(0, tr.acc - dt * 0.5);
       $('#xHold').style.width = (tr.k / tr.seq.length) * 100 + '%';
       if (el > 5 + tr.seq.length * 2.5) endTrial(false);
       return;
     }
     const dev = p == null ? null : (p - tr.target) * 100;
-    if (dev != null && Math.abs(dev) < 400 && tr.onset != null && t - tr.onset > 0.25) tr.devs.push(dev);
+    if (dev != null && Math.abs(dev) < 400 && tr.onset != null && t - tr.onset > ATTACK) tr.devs.push(dev);
     if (meter) showDev(dev, t);
     if (mode === 'visuel' || mode === 'intervalle') {
-      if (dev != null && Math.abs(dev) <= tol) { tr.acc += dt; if (tr.lock == null) tr.lock = el; } else tr.acc = Math.max(0, tr.acc - dt * 0.6);
+      if (dev != null && Math.abs(dev) <= tol) { tr.acc += dt; if (tr.lock == null) tr.lock = el; } else tr.acc = Math.max(0, tr.acc - dt * 0.4);
       const need = mode === 'intervalle' ? 0.8 : L.hold;
       $('#xHold').style.width = clamp((tr.acc / need) * 100, 0, 100) + '%';
       if (tr.acc >= need) return endTrial(true);
@@ -203,8 +212,7 @@ export function runPitch(mode) {
     } else if (mode === 'tenue') {
       if (tr.onset != null) {
         const e = t - tr.onset;
-        tr.tot += dt;
-        if (dev != null && Math.abs(dev) <= tol) tr.inn += dt;
+        if (e > ATTACK) { tr.tot += dt; if (dev != null && Math.abs(dev) <= tol) tr.inn += dt; }
         $('#xHold').style.width = clamp((e / 6) * 100, 0, 100) + '%';
         $('#xSub').textContent = `Tiens… ${Math.max(0, Math.ceil(6 - e))} s`;
         if (e >= 6) endTrial(null);
@@ -256,18 +264,18 @@ export function runPitch(mode) {
       bias = null;
     } else if (mode === 'tenue') {
       if (!tr.tot) { score = 0; ok = false; msg = 'Je n’ai rien entendu…'; }
-      else { const pct = (tr.inn / tr.tot) * 100; score = Math.round(pct); ok = pct >= 60; msg = `${Math.round(pct)} % du temps sur la note`; }
+      else { const pct = (tr.inn / tr.tot) * 100; score = Math.round(Math.min(100, pct / 0.9)); ok = pct >= 60; msg = `${Math.round(pct)} % du temps sur la note`; }
     } else if (mode === 'oreille') {
       if (!d.length) { score = 0; ok = false; msg = 'Je n’ai rien entendu…'; }
       else {
         const md = median(d);
         bias = md;
         ok = Math.abs(md) <= tol;
-        score = Math.round(clamp(100 - Math.max(0, Math.abs(md) - 10) * 1.1, 0, 100));
+        score = Math.round(clamp(100 - Math.max(0, Math.abs(md) - 20) * 1.1, 0, 100));
         msg = ok ? `Juste ! (${signC(md)})` : `${md < 0 ? 'Trop bas' : 'Trop haut'} : ${signC(md)}. Écoute la bonne note.`;
       }
     } else if (ok) {
-      score = Math.round(clamp(100 - Math.max(0, (mabs ?? 0) - 12) * 0.8 - Math.max(0, (tr.lock ?? 0) - 2) * 4 - (tr.hinted ? 20 : 0), 40, 100));
+      score = Math.round(clamp(100 - Math.max(0, (mabs ?? 0) - 20) * 0.8 - Math.max(0, (tr.lock ?? 0) - 3) * 4 - (tr.hinted ? 20 : 0), 40, 100));
       msg = ['Bravo !', 'Parfait !', 'Bien joué !', 'Juste !'][Math.floor(Math.random() * 4)];
     } else {
       score = Math.round(clamp(30 - (mabs ?? 300) / 10, 0, 30));
@@ -373,9 +381,9 @@ function runMirror() {
   B.innerHTML = `<div class="ex"><div class="tgt"><div class="tgt-l">Ta note</div><div class="tgt-n" id="mNote">—</div><div class="tgt-s" id="mC" aria-live="polite">Chante n’importe quelle note</div></div>
     <div class="rollw"><canvas id="roll" class="roll tall" aria-hidden="true"></canvas></div>
     <div class="ex-act"><button class="btn" id="mPlay">Jouer la note la plus proche</button></div>
-    <p class="desc">La courbe devient verte quand tu es à moins de 15 cents d’une note : idéal pour vérifier une note tenue ou une montée de gamme.</p></div>`;
+    <p class="desc">La courbe devient verte quand tu es à moins de 25 cents d’une note : idéal pour vérifier une note tenue ou une montée de gamme.</p></div>`;
   const roll = new Roll($('#roll'));
-  roll.win = 6; roll.ph = 0.85; roll.lo = st().lo - 4; roll.hi = st().hi + 4; roll.near = true; roll.tol = 15;
+  roll.win = 6; roll.ph = 0.85; roll.lo = st().lo - 4; roll.hi = st().hi + 4; roll.near = true; roll.tol = 25;
   let last = null;
   let lastShow = 0;
   let dead = false;

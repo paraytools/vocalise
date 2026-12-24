@@ -17,8 +17,8 @@ export const onStageClose = (f) => { onClose = f; };
 
 let startedAt = 0;
 
-/** Ouvre la scène avec un titre (et l'étape de la séance en cours). */
-export function stage(title) {
+/** Ouvre la scène avec un titre (et l'étape de la séance en cours). timed : compter ce temps comme du chant. */
+export function stage(title, timed = true) {
   const f = runtime.flow;
   $('#stage').hidden = false;
   $('#sim').hidden = !sim.on;
@@ -28,7 +28,7 @@ export function stage(title) {
   $('#stSkip').hidden = !f;
   $('#stBody').innerHTML = '';
   $('#stage').scrollTop = 0;
-  if (!startedAt) startedAt = now();
+  if (timed && !startedAt) startedAt = now();
 }
 
 export const setRunner = (r) => { runtime.R = r; };
@@ -112,6 +112,7 @@ export function bindStage() {
     if (!document.hidden) return;
     // Pendant la demande d'autorisation, Android peut afficher sa propre fenêtre et masquer la page : on ne ferme pas.
     if (micPending()) return;
+    if (runtime.R && runtime.R.keep) return;
     if (!$('#stage').hidden) closeStage();
   });
 }

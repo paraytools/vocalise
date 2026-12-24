@@ -9,7 +9,7 @@ import { tone, click, stopAll } from '../audio/synth.js';
 import { at } from '../audio/engine.js';
 import { gate } from '../audio/mic.js';
 import { ensureInput } from '../audio/input.js';
-import { grade, lagIsReliable } from '../audio/grade.js';
+import { grade, lagIsReliable, liveDev, PitchCenter } from '../audio/grade.js';
 import { Roll } from '../ui/roll.js';
 import { resultHTML, octaveHintHTML } from '../ui/result.js';
 import { stage, endRunner, setRunner, closeStage, endButtons } from '../stage.js';
@@ -22,7 +22,7 @@ export function runWarm(id) {
 
   const B = $('#stBody');
   const glide = w.P[0][2] != null;
-  const tol = LEVELS[st().level].tol + (glide ? 20 : 0);
+  const tol = LEVELS[st().level].tol + (glide ? 20 : 10);
   const spb = 60 / w.bpm;
   const span = Math.max(...w.P.map((p) => Math.max(p[0], p[2] ?? p[0])));
   const tonics = [];
@@ -55,14 +55,14 @@ export function runWarm(id) {
   let pausedAt = 0;
   let lag = getLag();
   const res = [];
+  const center = new PitchCenter();
   const octs = []; // octave de la voix à chaque répétition
   const oct = new OctaveTracker(getOct()); // une voix grave chante souvent une octave plus bas : on aligne sa courbe
   const expAt = (s, t) => (s.m2 == null ? s.m : s.m + (s.m2 - s.m) * clamp((t - s.t0) / (s.t1 - s.t0), 0, 1));
   const segAt = (t) => segs.find((s) => t >= s.t0 && t < s.t1);
   roll.devAt = (p) => {
     if (ph !== 'sing' && ph !== 'eval') return null;
-    const s = segAt(p.t - lag);
-    return s ? (p.m - expAt(s, p.t - lag)) * 100 : null;
+    return liveDev(segs, p.t - lag, p.c ?? p.m, expAt);
   };
   const build = (t0, ton) => {
     let t = t0;
@@ -118,7 +118,8 @@ export function runWarm(id) {
   function frame(t, p) {
     if (paused) { roll.draw(pausedAt); return; }
     if (ph === 'sing') { const s = segAt(t - lag); oct.push(p, s ? expAt(s, t - lag) : null); }
-    roll.trace.push({ t, m: ph === 'sing' || ph === 'eval' ? oct.shift(p) : p });
+    const m = ph === 'sing' || ph === 'eval' ? oct.shift(p) : p;
+    roll.trace.push({ t, m, c: glide ? m : center.push(t, m) });
     if (roll.trace.length > 2400) roll.trace.splice(0, 600);
     if (ph === 'listen' && t >= lEnd) { ph = 'count'; $('#wS').textContent = 'Prépare-toi… 2, 1'; }
     if (ph === 'count' && t >= sStart - 0.05) { ph = 'sing'; $('#wS').textContent = 'À toi !'; }
@@ -131,9 +132,9 @@ export function runWarm(id) {
     const r = grade(segs, roll.trace, tol, expAt, getLag());
     lag = r.lag;
     if (lagIsReliable(r)) { learnLag(r.lag); octs.push(oct.k + r.oct); learnOct(oct.k + r.oct); }
-    res.push({ ton: tonics[k], v: Math.round((r.ok / segs.length) * 100) });
+    res.push({ ton: tonics[k], v: r.score });
     $('#wS').textContent = `${r.ok} ${plural(r.ok, 'note juste', 'notes justes')} sur ${segs.length}`;
-    $('#wS').dataset.s = r.ok / segs.length >= 0.6 ? 'ok' : 'bad';
+    $('#wS').dataset.s = r.score >= 60 ? 'ok' : 'bad';
     timer = setTimeout(rep, 1300);
   }
 

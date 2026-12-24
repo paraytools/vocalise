@@ -12,7 +12,7 @@ export const DEFAULTS = {
   oct: 0, // octave où la personne chante par rapport aux notes proposées (−1 : une octave plus bas), apprise
 };
 
-const fresh = () => ({ settings: { ...DEFAULTS }, hist: [], days: {} });
+const fresh = () => ({ settings: { ...DEFAULTS }, hist: [], days: {}, songs: [] });
 
 function load() {
   let s = null;
@@ -23,6 +23,7 @@ function load() {
     settings: { ...d.settings, ...(s.settings || {}) },
     hist: Array.isArray(s.hist) ? s.hist : [],
     days: s.days && typeof s.days === 'object' ? s.days : {},
+    songs: Array.isArray(s.songs) ? s.songs.filter((x) => x && x.id && x.n && Array.isArray(x.L)) : [], // mes chansons (js/data/usersongs.js)
   });
 }
 
@@ -59,8 +60,9 @@ export function addMinutes(min) {
   save();
 }
 
+/** Efface tout sauf les chansons écrites par la personne. */
 export function resetAll() {
-  store.data = fresh();
+  store.data = { ...fresh(), songs: store.data.songs };
   store.data.settings.relV = 1;
   save();
 }

@@ -72,3 +72,25 @@ body.simmed .st-in,body.simmed #app{padding-bottom:200px}
 /* Message « tu chantes une octave plus bas » au-dessus du résultat */
 .oct-hint{display:grid;gap:10px;margin-bottom:12px;border-color:var(--ok)}
 .oct-hint p{margin:0}
+/* Éditeur de chanson */
+.fld{display:grid;gap:6px;font-weight:600;font-size:15px}
+.fld input:not([type=range]),.fld textarea,.fld select{width:100%;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:inherit;padding:10px 12px;font:16px/1.5 Inter,system-ui,sans-serif}
+.fld textarea{resize:vertical}
+.fld input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--acc)}
+.fld b{font-weight:600}
+.ed .roll{height:150px}
+.ed-row{display:grid;grid-template-columns:minmax(0,1fr) 9em;gap:14px}
+#eNotes{display:grid;gap:12px}
+.ed-h{margin:0;font-weight:600}
+.chips{position:relative;max-height:220px;overflow-y:auto;line-height:0;padding:3px}
+.chip{display:inline-block;margin:0 5px 6px 0;padding:6px 10px;min-height:48px;min-width:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;line-height:1.3;text-align:center}
+.chip b{display:block;font-size:15px}.chip small{font-size:12px;color:var(--mut)}
+.chip.todo{border-style:dashed;border-color:var(--segon)}
+.chip[aria-pressed=true]{border-style:solid;border-color:var(--acc);box-shadow:0 0 0 1.5px var(--acc)}
+.chip.on{background:var(--lil)}
+.ekb{position:relative;display:flex;overflow-x:auto;height:150px;padding-bottom:6px}
+.ekb button{flex:none;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;touch-action:pan-x}
+.ekb .w{width:44px;height:100%;border:1px solid #b9aecb;border-radius:0 0 8px 8px;background:#fff;color:#6b6178;font-size:12px;font-weight:600;padding:0 0 6px}
+.ekb .b{width:30px;height:58%;margin:0 -15px;border:0;border-radius:0 0 6px 6px;background:#2b1842;z-index:1}
+.ekb .on{background:var(--ok);color:#fff}
+.ed .cg{flex-wrap:wrap}

@@ -80,3 +80,7 @@
 .hcard.inst b{font:700 17px Sora,sans-serif}.hcard.inst p{margin:0;color:var(--mut);font-size:15px}
 .inst-b{display:flex;gap:8px;flex-wrap:wrap}
 .help [data-install]{margin:6px 0 4px}
+/* Chansons : groupes et « Mes chansons » */
+.sgrp{font-size:18px;margin:14px 0 2px}.sgrp:first-child{margin-top:0}
+.list .desc{margin:0}
+.own-b{display:flex;gap:8px;flex-wrap:wrap}

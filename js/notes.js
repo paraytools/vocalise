@@ -10,8 +10,9 @@ export function noteName(m, withOctave = true) {
   return withOctave ? n + (Math.floor(m / 12) - (fr ? 2 : 1)) : n;
 }
 
-export const keyName = (semitones) => {
+export const keyName = (semitones, minor = false) => {
   const i = ((semitones % 12) + 12) % 12;
+  if (minor) return st().names === 'fr' ? `${NAMES_FR[i]} mineur` : `${NAMES_EN[i]} minor`;
   return st().names === 'fr' ? `${KEYS_FR[i]} majeur` : `${KEYS_EN[i]} major`;
 };
 

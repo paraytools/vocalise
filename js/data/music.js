@@ -9,11 +9,13 @@ export const VOICES = {
   basse: { n: 'Basse', lo: 43, hi: 60 },
 };
 
-/* Les identifiants restent ceux des premières versions (données déjà enregistrées sur les téléphones). */
+/* tol : écart accepté (cents) sur le centre de la note. Repères : 50 cents est la norme des études sur le chant ;
+   un auditeur commence à entendre « faux » vers 20 à 40 cents. En dessous de 25, on noterait une machine.
+   Les identifiants restent ceux des premières versions (données déjà enregistrées sur les téléphones). */
 export const LEVELS = {
   debutante: { n: 'Facile', tol: 50, hold: 0.8 },
-  inter: { n: 'Moyen', tol: 30, hold: 1.0 },
-  avancee: { n: 'Exigeant', tol: 15, hold: 1.2 },
+  inter: { n: 'Moyen', tol: 35, hold: 1.0 },
+  avancee: { n: 'Exigeant', tol: 25, hold: 1.2 },
 };
 
 /** Classes de hauteur des notes naturelles (touches blanches). */

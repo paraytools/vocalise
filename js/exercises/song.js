@@ -1,15 +1,16 @@
 /* Chansons façon karaoké : écoute, puis chant noté note par note, transposé pour ta voix. */
 import { $, $$, esc, clamp, now, plural } from '../util.js';
-import { st, save, record, getLag, learnLag, getOct, learnOct } from '../store.js';
+import { st, store, save, record, getLag, learnLag, getOct, learnOct } from '../store.js';
 import { OctaveTracker } from '../audio/octave.js';
 import { LEVELS } from '../data/music.js';
-import { SONGS } from '../data/songs.js';
-import { keyName } from '../notes.js';
+import { SONGS, notesOf } from '../data/songs.js';
+import { asSong } from '../data/usersongs.js';
+import { keyName, noteName } from '../notes.js';
 import { tone, click, stopAll } from '../audio/synth.js';
 import { ac, at } from '../audio/engine.js';
 import { gate, micLevel, setFloor } from '../audio/mic.js';
 import { ensureInput } from '../audio/input.js';
-import { grade, lagIsReliable } from '../audio/grade.js';
+import { grade, lagIsReliable, liveDev, PitchCenter } from '../audio/grade.js';
 import { Roll } from '../ui/roll.js';
 import { resultHTML, octaveHintHTML } from '../ui/result.js';
 import { stage, endRunner, setRunner, nextStepButton } from '../stage.js';
@@ -17,15 +18,16 @@ import { stage, endRunner, setRunner, nextStepButton } from '../stage.js';
 const GUIDE_VOL = 0.14; // mélodie d'accompagnement pendant le chant, plus douce que l'écoute
 
 export function runSong(id) {
-  const s = SONGS.find((x) => x.id === id);
+  const mine = store.data.songs.find((x) => x.id === id);
+  const s = mine ? asSong(mine) : SONGS.find((x) => x.id === id);
   endRunner();
   stage(s.n);
   const B = $('#stBody');
-  const tol = Math.max(LEVELS[st().level].tol, 35);
+  const tol = LEVELS[st().level].tol + 10; // en chantant des paroles, on est moins précis que sur une note tenue
+  const meter = s.meter || 4;
+  const count = s.count || 4; // temps de décompte (la chanson peut commencer par une levée);
 
-  const flat = [];
-  let beat = 0;
-  s.L.forEach((line, li) => line.forEach(([o, d, syl]) => { flat.push({ o, b0: beat, b1: beat + d, syl, li }); beat += d; }));
+  const flat = notesOf(s);
   const omin = Math.min(...flat.map((n) => n.o));
   const omax = Math.max(...flat.map((n) => n.o));
   // Transposition : le milieu de la chanson au milieu de ta zone de travail.
@@ -39,13 +41,14 @@ export function runSong(id) {
   let lag = getLag();
   let guided = false;
   let oct = new OctaveTracker(getOct()); // une voix grave chante souvent une octave plus bas : on aligne sa courbe
+  const center = new PitchCenter();
   let calib = null; // mesure du guide entendu par le micro pendant le décompte : {from, to, q, t0, v: []}
 
   let idx = 0;
-  const lyrics = s.L.map((line) => `<p>${line.map(([, , syl]) => `<span data-i="${idx++}">${esc(syl.replace('~', ''))}</span>${syl.endsWith('~') ? '' : ' '}`).join('')}</p>`).join('');
+  const lyrics = s.L.map((line) => `<p>${line.filter(([o]) => o != null).map(([, , syl]) => `<span data-i="${idx++}">${esc(syl.replace('~', ''))}</span>${syl.endsWith('~') ? '' : ' '}`).join('')}</p>`).join('');
 
   B.innerHTML = `<div class="ex">
-    <div class="ex-row"><span class="pill" id="sKey"></span><span class="pill soft">${esc(s.lv)}</span></div>
+    <div class="ex-row"><span class="pill" id="sKey"></span><span class="pill soft">${esc(s.style)} · ${esc(s.lv)}</span></div>
     <div class="rollw"><canvas id="roll" class="roll" aria-hidden="true"></canvas></div>
     <div class="lyr" id="sLy">${lyrics}</div>
     <div class="tgt-s center" id="sStat" aria-live="polite"></div>
@@ -59,7 +62,7 @@ export function runSong(id) {
       </div>
       <p class="desc" id="sGd"></p>
     </details>
-    <p class="desc">${esc(s.info)}</p>
+    ${s.own ? `<div class="ex-act"><button class="btn ghost" data-edit="${esc(id)}">Modifier la chanson</button></div>` : `<p class="desc">${esc(s.info)}</p>`}
   </div>`;
 
   const spans = $$('#sLy span');
@@ -67,8 +70,7 @@ export function runSong(id) {
   roll.ph = 0.25; roll.win = 5.5; roll.playhead = true; roll.tol = tol;
   roll.devAt = (p) => {
     if (mode !== 'sing' && mode !== 'done') return null;
-    const sg = segs.find((x) => p.t - lag >= x.t0 && p.t - lag < x.t1);
-    return sg ? (p.m - sg.m) * 100 : null;
+    return liveDev(segs, p.t - lag, p.c ?? p.m, (x) => x.m);
   };
   const spb = () => 60 / (s.bpm * tempo);
   const build = (t0) => flat.map((n, i) => ({ t0: t0 + n.b0 * spb(), t1: t0 + n.b1 * spb(), m: 60 + n.o + tr, syl: n.syl, i, li: n.li }));
@@ -84,7 +86,7 @@ export function runSong(id) {
   }
 
   function refresh() {
-    $('#sKey').textContent = `Tonalité : ${keyName(tr)}`;
+    $('#sKey').textContent = s.own ? `Première note : ${noteName(60 + flat[0].o + tr)}` : `Tonalité : ${keyName(tr, s.minor)}`;
     $('#sTr').textContent = tr > 0 ? '+' + tr : tr < 0 ? '−' + -tr : '0';
     $$('[data-tp]').forEach((x) => x.setAttribute('aria-pressed', +x.dataset.tp === tempo));
     roll.lo = 60 + omin + tr - 3;
@@ -130,23 +132,23 @@ export function runSong(id) {
       mode = 'count'; roll.freeze = null; roll.trace = [];
       const t0 = now() + 0.4;
       const q = spb();
-      for (let i = 0; i < 4; i++) click(at(t0 + i * q), i === 0);
-      gate(t0 + 3 * q + 0.06);
+      for (let i = 0; i < count; i++) click(at(t0 + i * q), i % meter === 0);
+      gate(t0 + (count - 1) * q + 0.06);
       lag = getLag();
-      segs = build(t0 + 4 * q);
+      segs = build(t0 + count * q);
       guided = st().phones || st().guide;
       calib = null;
       if (guided) {
         // Pendant le décompte, le guide donne la note de départ. Sur haut-parleur, on mesure au passage
         // son niveau dans le micro : pendant le chant, seul un son nettement plus fort comptera comme ta voix.
         const vol = st().phones ? 0.12 : GUIDE_VOL;
-        tone(segs[0].m, at(t0 + 0.1), 3 * q - 0.15, { vol });
-        if (!st().phones) calib = { t0, q, from: t0 + 0.12, to: t0 + 3 * q - 0.05, v: [] };
+        tone(segs[0].m, at(t0 + 0.1), (count - 1) * q - 0.15, { vol });
+        if (!st().phones) calib = { t0, q, from: t0 + 0.12, to: t0 + (count - 1) * q - 0.05, v: [] };
         segs.forEach((x) => tone(x.m, at(x.t0), (x.t1 - x.t0) * 0.9, { vol }));
       }
       tEnd = segs[segs.length - 1].t1;
       roll.segs = segs;
-      status('Prépare-toi… 4 temps');
+      status(`Prépare-toi… ${count} temps`);
       buttons();
     });
   };
@@ -179,7 +181,8 @@ export function runSong(id) {
       if (mode === 'sing') {
         const sg = segs.find((x) => t - lag >= x.t0 && t - lag < x.t1);
         oct.push(p, sg ? sg.m : null);
-        roll.trace.push({ t, m: oct.shift(p) });
+        const m = oct.shift(p);
+        roll.trace.push({ t, m, c: center.push(t, m) });
         if (t >= tEnd + 0.7) evaluate();
       }
       else if (mode === 'listen' && t >= tEnd + 0.3) stopSong();
@@ -203,12 +206,12 @@ export function runSong(id) {
       (perLine[x.li] = perLine[x.li] || [0, 0])[1]++;
       if (x.st === 'ok') perLine[x.li][0]++;
     }
-    const sc = Math.round((r.ok / segs.length) * 100);
+    const sc = r.score;
     let worst = null;
     let wv = 2;
     for (const li in perLine) { const v = perLine[li][0] / perLine[li][1]; if (v < wv) { wv = v; worst = +li; } }
     record('song', s.n, sc);
-    const rework = worst != null && wv < 0.7 ? `À retravailler : « ${s.L[worst].map((x) => x[2]).join(' ').replace(/~ /g, '')} »` : '';
+    const rework = worst != null && wv < 0.7 ? `À retravailler : « ${s.L[worst].filter((x) => x[0] != null).map((x) => x[2]).join(' ').replace(/~ /g, '')} »` : '';
     const speaker = guided && !st().phones && !r.n ? 'Je n’ai pas entendu ta voix au-dessus du piano : chante plus fort, rapproche-toi du téléphone, ou mets des écouteurs.' : '';
     $('#sRes').innerHTML = (lagIsReliable(r) ? octaveHintHTML(voiceOct) : '') + resultHTML({
       score: sc,

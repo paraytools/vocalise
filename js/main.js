@@ -10,6 +10,7 @@ import { runSong } from './exercises/song.js';
 import { runRange } from './exercises/range.js';
 import { renderHome, dayFlow, songOfDay } from './views/home.js';
 import { renderPractice, bindPractice, renderWarm, renderSongs } from './views/lists.js';
+import { openEditor, openOwn, exportSongs, pickImport } from './views/editor.js';
 import { renderProgress, bindSettings } from './views/progress.js';
 import { ROUTINE } from './data/exercises.js';
 import { initUpdates, showUpdate } from './update.js';
@@ -42,11 +43,16 @@ $('#wAll').onclick = () => startFlow('Routine d’échauffement', ROUTINE.map((i
 
 /* Boutons « data-go » partout dans l'app (raccourcis, liens). */
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-go],[data-m],[data-w],[data-s]');
+  const b = e.target.closest('[data-go],[data-m],[data-w],[data-s],[data-own],[data-edit]');
   if (!b) return;
+  if (b.dataset.edit) return openEditor(b.dataset.edit);
   if (b.closest('#stage') && b.dataset.go !== 'tess') return; // dans un exercice : seul « Mesurer ma voix » mène ailleurs
   if (b.dataset.m) return runPitch(b.dataset.m);
   if (b.dataset.w) return runWarm(b.dataset.w);
+  if (b.dataset.own === 'new') return openEditor();
+  if (b.dataset.own === 'import') return pickImport(renderSongs);
+  if (b.dataset.own === 'export') return exportSongs();
+  if (b.dataset.own) return openOwn(b.dataset.own);
   if (b.dataset.s) return runSong(b.dataset.s);
   const g = b.dataset.go;
   if (g === 'tess') return runRange();

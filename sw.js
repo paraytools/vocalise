@@ -8,10 +8,10 @@ const SHELL = [
   'css/base.css', 'css/views.css', 'css/exercise.css', 'css/overlays.css',
   'js/main.js', 'js/version.js', 'js/install.js', 'js/util.js', 'js/store.js', 'js/notes.js', 'js/stage.js', 'js/update.js',
   'js/audio/engine.js', 'js/audio/mic.js', 'js/audio/input.js', 'js/audio/pitch.js', 'js/audio/grade.js', 'js/audio/octave.js', 'js/audio/synth.js',
-  'js/data/music.js', 'js/data/exercises.js', 'js/data/songs.js', 'js/data/tips.js',
+  'js/data/music.js', 'js/data/exercises.js', 'js/data/songs.js', 'js/data/tips.js', 'js/data/usersongs.js',
   'js/exercises/pitch.js', 'js/exercises/warmup.js', 'js/exercises/song.js', 'js/exercises/range.js',
   'js/ui/dom.js', 'js/ui/icons.js', 'js/ui/result.js', 'js/ui/roll.js', 'js/ui/theme.js',
-  'js/views/home.js', 'js/views/lists.js', 'js/views/progress.js',
+  'js/views/home.js', 'js/views/editor.js', 'js/views/lists.js', 'js/views/progress.js',
 ];
 
 self.addEventListener('install', (e) => {
